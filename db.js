@@ -246,6 +246,13 @@ function openDb() {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS viewcast_scenes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      data TEXT NOT NULL,   -- branded set image (data:image/jpeg;base64,...)
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     -- DJ & A&R profiles (owner, Nov 3, 2026): panel members get their
     -- own profile creator behind their own group login codes (one code
     -- for DJs, one for A&Rs, both changeable by the owner). A profile
