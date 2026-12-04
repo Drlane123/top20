@@ -9381,7 +9381,7 @@ app.get("/admin/viewcast", requireAdmin, (req, res) => {
     ctx.clearRect(0, 0, W, H);
     // Person shape from BOTH mask channels (Nov 16 phone fix), same
     // rule as the other studios: lesser of red and alpha per pixel.
-    if (!msk1) { msk1 = document.createElement('canvas'); msk1.width = 480; msk1.height = Math.max(2, Math.round(480 * H / W)); msx1 = msk1.getContext('2d', { willReadFrequently: true }); }
+    if (!msk1) { msk1 = document.createElement('canvas'); msk1.width = 640; msk1.height = Math.max(2, Math.round(640 * H / W)); msx1 = msk1.getContext('2d', { willReadFrequently: true }); }
     msx1.save(); msx1.clearRect(0, 0, msk1.width, msk1.height);
     msx1.drawImage(results.segmentationMask, 0, 0, msk1.width, msk1.height);
     msx1.restore();
@@ -9389,7 +9389,7 @@ app.get("/admin/viewcast", requireAdmin, (req, res) => {
       var mid1 = msx1.getImageData(0, 0, msk1.width, msk1.height), mdp1 = mid1.data;
       for (var mi1 = 0; mi1 < mdp1.length; mi1 += 4) {
         var mshape1 = mdp1[mi1] < mdp1[mi1 + 3] ? mdp1[mi1] : mdp1[mi1 + 3];
-        mdp1[mi1] = 255; mdp1[mi1 + 1] = 255; mdp1[mi1 + 2] = 255; mdp1[mi1 + 3] = mshape1;
+        mdp1[mi1] = 255; mdp1[mi1 + 1] = 255; mdp1[mi1 + 2] = 255; mdp1[mi1 + 3] = mshape1 < 30 ? 0 : mshape1;
       }
       msx1.putImageData(mid1, 0, 0);
     } catch (e) {}
