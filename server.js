@@ -8964,6 +8964,81 @@ app.get("/viewcast/backdrop/:key.jpg", (req, res) => {
   res.send(buf);
 });
 
+
+/* Type-a-scene (owner, Dec 4, 2026): the host types a scene, an
+   image service paints the room, the studio brands it and saves
+   it as a set. Free service by default (Pollinations, one image
+   per ~45s per IP); if OPENAI_API_KEY is ever set in the
+   environment, generation upgrades itself. */
+function sceneGenPrompt(words) {
+  return "Photorealistic wide interior of an empty podcast studio room, no people, no text, no logos, no watermark, cinematic warm light, rich depth and soft shadows, the back wall mostly clear: " + words;
+}
+async function sceneFetchBuf(url, headers) {
+  const ctl = new AbortController();
+  const to = setTimeout(() => ctl.abort(), 100000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, headers: headers || {} });
+    if (!r.ok) throw new Error("gen http " + r.status);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 8000) throw new Error("gen tiny");
+    return buf;
+  } finally { clearTimeout(to); }
+}
+app.post("/admin/viewcast/scene-gen", requireAdmin, async (req, res) => {
+  const words = String((req.body && req.body.prompt) || "").slice(0, 300).trim();
+  if (!words) return res.json({ ok: false, error: "Type a scene first." });
+  const prompt = sceneGenPrompt(words);
+  try {
+    if (process.env.OPENAI_API_KEY) {
+      const r = await fetch("https://api.openai.com/v1/images/generations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env.OPENAI_API_KEY },
+        body: JSON.stringify({ model: "gpt-image-1", prompt: prompt, size: "1536x1024", quality: "medium" }),
+      });
+      const j = await r.json();
+      if (j && j.data && j.data[0] && j.data[0].b64_json)
+        return res.json({ ok: true, data: "data:image/jpeg;base64," + j.data[0].b64_json });
+    }
+  } catch (e) { /* fall through to the free service */ }
+  const enc = encodeURIComponent(prompt);
+  const tries = [
+    "https://image.pollinations.ai/prompt/" + enc + "?width=1280&height=720&model=flux&nologo=true",
+    "https://image.pollinations.ai/prompt/" + enc + "?width=1280&height=720&model=turbo&nologo=true",
+  ];
+  for (const u of tries) {
+    try {
+      const buf = await sceneFetchBuf(u, { Referer: "https://hottop20.com/" });
+      return res.json({ ok: true, data: "data:image/jpeg;base64," + buf.toString("base64") });
+    } catch (e) { /* try the next painter */ }
+  }
+  return res.json({ ok: false, busy: true, error: "The free artist is resting between pictures — give it about 45 seconds." });
+});
+app.get("/admin/viewcast/scenes", requireAdmin, (req, res) => {
+  const rows = db.prepare("SELECT id, name FROM viewcast_scenes ORDER BY id").all();
+  res.json({ ok: true, scenes: rows });
+});
+app.post("/admin/viewcast/scene-save", requireAdmin, (req, res) => {
+  const name = String((req.body && req.body.name) || "My scene").slice(0, 60).trim() || "My scene";
+  const data = req.body && req.body.data;
+  if (typeof data !== "string" || data.indexOf("data:image/jpeg;base64,") !== 0 || data.length > 950000)
+    return res.json({ ok: false, error: "That picture did not come through — try saving again." });
+  const info = db.prepare("INSERT INTO viewcast_scenes (name, data) VALUES (?, ?)").run(name, data);
+  const id = Number(info.lastInsertRowid);
+  res.json({ ok: true, id: id, key: "custom-" + id });
+});
+app.post("/admin/viewcast/scene-del", requireAdmin, (req, res) => {
+  const id = parseInt(req.body && req.body.id, 10);
+  if (!id) return res.json({ ok: false, error: "Which scene?" });
+  db.prepare("DELETE FROM viewcast_scenes WHERE id = ?").run(id);
+  res.json({ ok: true });
+});
+app.get("/viewcast/scene/:id.jpg", (req, res) => {
+  const row = db.prepare("SELECT data FROM viewcast_scenes WHERE id = ?").get(parseInt(req.params.id, 10) || 0);
+  if (!row) return res.status(404).end();
+  res.set({ "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" });
+  res.send(Buffer.from(row.data.split(",")[1], "base64"));
+});
+
 /* Foreground layers for the desk sets: the desk band of the same photo,
    drawn over the person so they stand behind the mixer (owner, Nov 1). */
 const VIEWCAST_FG = require("./viewcast-fg-data");
@@ -9174,6 +9249,131 @@ app.get("/admin/viewcast", requireAdmin, (req, res) => {
   </div>
   <script src="/mediapipe/selfie_segmentation.js" crossorigin="anonymous"></script>
   <script>
+  // Type-a-scene (owner, Dec 4, 2026): type a room, the image
+  // service paints it, the studio puts HOT TOP 20 on the wall up
+  // high and saves it as a set that stays in the picker.
+  var vcSceneRaw = null;
+  function sceneSetStatus(msg) { var s = document.getElementById('sceneStatus'); if (s) s.textContent = msg; }
+  function sceneAddButton(id, name) {
+    var key = 'custom-' + id;
+    var first = document.querySelector('.vset');
+    if (!first || document.querySelector('.vset[data-key="' + key + '"]')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'vset'; b.setAttribute('data-key', key);
+    b.style.cssText = 'background:#0a0f22;border:2px solid #232a45;border-radius:10px;padding:6px;cursor:pointer;color:#e9ecf2;width:132px';
+    var im = document.createElement('img');
+    im.src = '/viewcast/scene/' + id + '.jpg'; im.alt = '';
+    im.style.cssText = 'width:100%;border-radius:6px;display:block';
+    var sp = document.createElement('span');
+    sp.style.cssText = 'font-size:12.5px;font-weight:700'; sp.textContent = name;
+    b.appendChild(im); b.appendChild(sp);
+    b.onclick = function () { pickSet(key); };
+    first.parentElement.appendChild(b);
+    var del = document.getElementById('sceneDelSel');
+    if (del) { var o = document.createElement('option'); o.value = id; o.textContent = name; del.appendChild(o); document.getElementById('sceneDelRow').style.display = 'block'; }
+  }
+  async function vcSceneGen(retry) {
+    var words = document.getElementById('sceneWords').value.trim();
+    if (!words) { sceneSetStatus('Type the room you want first.'); return; }
+    var btn = document.getElementById('sceneGenBtn'); btn.disabled = true;
+    sceneSetStatus('Painting your room — this can take a minute…');
+    try {
+      var r = await fetch('/admin/viewcast/scene-gen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: words }) });
+      var j = await r.json();
+      if (j.ok) {
+        vcSceneRaw = j.data;
+        var img = document.getElementById('scenePreview'); img.src = j.data; img.style.display = 'block';
+        document.getElementById('sceneSaveRow').style.display = 'block';
+        var nm = document.getElementById('sceneName'); if (!nm.value) nm.value = words.slice(0, 40);
+        sceneSetStatus('There it is. Save it and HOT TOP 20 goes on the wall.');
+      } else if (j.busy && !retry) {
+        sceneSetStatus(j.error + ' Trying again on its own…');
+        setTimeout(function () { vcSceneGen(true); }, 46000);
+      } else { sceneSetStatus(j.error || 'The painter stumbled — try again.'); }
+    } catch (e) { sceneSetStatus('The painter did not answer — try again.'); }
+    btn.disabled = false;
+  }
+  async function vcSceneSave() {
+    if (!vcSceneRaw) return;
+    var name = document.getElementById('sceneName').value.trim() || 'My scene';
+    sceneSetStatus('Putting HOT TOP 20 on the wall…');
+    try { await document.fonts.load('120px "Bowlby One"'); } catch (e) {}
+    var img = new Image();
+    try { await new Promise(function (res, rej) { img.onload = res; img.onerror = rej; img.src = vcSceneRaw; }); }
+    catch (e) { sceneSetStatus('That picture would not load — generate it again.'); return; }
+    var cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+    var g = cv.getContext('2d');
+    var s = Math.max(1280 / img.naturalWidth, 720 / img.naturalHeight);
+    var dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    g.drawImage(img, (1280 - dw) / 2, (720 - dh) / 2, dw, dh);
+    var band = g.getImageData(340, 30, 600, 170).data, lum = 0, n = 0;
+    for (var i = 0; i < band.length; i += 16) { lum += 0.2126 * band[i] + 0.7152 * band[i + 1] + 0.0722 * band[i + 2]; n++; }
+    lum = n ? lum / n : 0;
+    var main = lum > 118 ? '#18295c' : '#f2c14e';
+    var sub = lum > 118 ? '#926a14' : '#ffe9a8';
+    g.textAlign = 'center'; g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 3; g.shadowOffsetY = 3;
+    var size = 130;
+    g.font = size + 'px "Bowlby One"';
+    var wMain = g.measureText('HOT TOP 20').width || 1;
+    size = Math.floor(size * Math.min(1, 600 / wMain));
+    g.font = size + 'px "Bowlby One"'; g.fillStyle = main;
+    g.fillText('HOT TOP 20', 640, 148);
+    var sSize = Math.max(18, Math.floor(size * 0.52));
+    g.font = sSize + 'px "Bowlby One"'; g.fillStyle = sub;
+    try { g.letterSpacing = Math.floor(sSize * 0.18) + 'px'; } catch (e) {}
+    g.fillText('HOTTOP20.COM', 640, 148 + sSize + 14);
+    var data = cv.toDataURL('image/jpeg', 0.88);
+    sceneSetStatus('Saving your set…');
+    try {
+      var r = await fetch('/admin/viewcast/scene-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, data: data }) });
+      var j = await r.json();
+      if (j.ok) {
+        sceneAddButton(j.id, name);
+        pickSet(j.key);
+        sceneSetStatus('Saved — it is in your sets now, words on the wall.');
+      } else sceneSetStatus(j.error || 'Save stumbled — try again.');
+    } catch (e) { sceneSetStatus('Save did not go through — try again.'); }
+  }
+  async function vcSceneDel() {
+    var sel = document.getElementById('sceneDelSel');
+    if (!sel || !sel.value) return;
+    var id = sel.value;
+    try {
+      var r = await fetch('/admin/viewcast/scene-del', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
+      var j = await r.json();
+      if (j.ok) {
+        var b = document.querySelector('.vset[data-key="custom-' + id + '"]'); if (b) b.remove();
+        var o = sel.querySelector('option[value="' + id + '"]'); if (o) o.remove();
+        if (!sel.options.length) document.getElementById('sceneDelRow').style.display = 'none';
+        if (currentSet === 'custom-' + id) pickSet('graffiti');
+        sceneSetStatus('Removed.');
+      }
+    } catch (e) {}
+  }
+  (function () {
+    var first = document.querySelector('.vset');
+    if (!first) return;
+    var row = first.parentElement;
+    var panel = document.createElement('div');
+    panel.style.cssText = 'margin:14px 0;padding:12px;border:1px solid #232a45;border-radius:12px;background:#0a0f22;max-width:640px';
+    panel.innerHTML = '<p style="margin:0 0 6px"><strong>🎨 Type-a-scene — your own background</strong></p>' +
+      '<p style="color:#8a8f99;font-size:12.5px;margin:0 0 8px">Describe the room you want behind you. The painter makes it, HOT TOP 20 goes on the wall up high, and it saves right into your sets.</p>' +
+      '<textarea id="sceneWords" rows="2" style="width:100%;box-sizing:border-box;background:#060a18;color:#e9ecf2;border:1px solid #232a45;border-radius:8px;padding:8px" placeholder="a radio booth at night, neon glow, records on the shelves, city window…"></textarea>' +
+      '<div style="margin:8px 0"><button type="button" id="sceneGenBtn" style="background:linear-gradient(180deg,#a07d14,#5c470a);color:#ffe9a8;border:1px solid #f2c14e;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer">🎨 Paint my scene</button></div>' +
+      '<img id="scenePreview" alt="" style="display:none;width:100%;border-radius:10px;border:2px solid #232a45">' +
+      '<div id="sceneSaveRow" style="display:none;margin-top:8px"><input id="sceneName" type="text" placeholder="Name this set" style="background:#060a18;color:#e9ecf2;border:1px solid #232a45;border-radius:8px;padding:8px;margin-right:8px"><button type="button" id="sceneSaveBtn" style="background:#12351c;color:#b7f0c2;border:1px solid #2c7a3f;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer">💾 Put HOT TOP 20 on the wall &amp; save it as a set</button></div>' +
+      '<p id="sceneStatus" style="color:#f2c14e;font-size:12.5px;margin:8px 0 0"></p>' +
+      '<div id="sceneDelRow" style="display:none;margin-top:8px"><span style="font-size:12.5px;color:#8a8f99">Remove one of my scenes:</span> <select id="sceneDelSel" style="background:#060a18;color:#e9ecf2;border:1px solid #232a45;border-radius:6px;padding:4px"></select> <button type="button" id="sceneDelBtn" style="background:#2a0f14;color:#f3b7c2;border:1px solid #7a2c3a;border-radius:8px;padding:5px 10px;cursor:pointer">🗑 Remove</button></div>';
+    row.parentElement.insertBefore(panel, row.nextSibling);
+    document.getElementById('sceneGenBtn').onclick = function () { vcSceneGen(false); };
+    document.getElementById('sceneSaveBtn').onclick = function () { vcSceneSave(); };
+    document.getElementById('sceneDelBtn').onclick = function () { vcSceneDel(); };
+    fetch('/admin/viewcast/scenes').then(function (r) { return r.json(); }).then(function (j) {
+      if (j.ok) for (var i = 0; i < j.scenes.length; i++) sceneAddButton(j.scenes[i].id, j.scenes[i].name);
+    }).catch(function () {});
+  })();
+  </script>
+  <script>
   var video = document.getElementById('vcam'), canvas = document.getElementById('vstage'), ctx = canvas.getContext('2d');
   var W = 1280, H = 720, stream = null, facing = 'user', micTrack = null;
   var seg = null, segBusy = false, mode = 'virtual';
@@ -9213,8 +9413,11 @@ app.get("/admin/viewcast", requireAdmin, (req, res) => {
   function loadBackdrop() {
     var img = new Image();
     img.onload = function () { backdropImg = img; };
-    img.onerror = function () { var f = new Image(); f.onload = function () { backdropImg = f; }; f.src = '/viewcast/backdrop/' + currentSet + '.jpg?v=' + VC_BUILD; };
-    img.src = (vcFormat === 'tall' ? '/viewcast/backdrop-tall/' : '/viewcast/backdrop/') + currentSet + '.jpg?v=' + VC_BUILD;
+    var isCustom = currentSet.indexOf('custom-') === 0;
+    var src = isCustom ? '/viewcast/scene/' + currentSet.slice(7) + '.jpg?v=' + VC_BUILD
+      : (vcFormat === 'tall' ? '/viewcast/backdrop-tall/' : '/viewcast/backdrop/') + currentSet + '.jpg?v=' + VC_BUILD;
+    img.onerror = function () { var f = new Image(); f.onload = function () { backdropImg = f; }; f.src = isCustom ? src : '/viewcast/backdrop/' + currentSet + '.jpg?v=' + VC_BUILD; };
+    img.src = src;
   }
   function setFormat(f) {
     if (typeof fxReady !== 'undefined' && fxReady) fxSwitchFormat(f);
