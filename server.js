@@ -9113,6 +9113,8 @@ app.get("/admin/viewcast", requireAdmin, (req, res) => {
     </div>
     <video id="vprev" controls playsinline style="display:none;width:100%;border-radius:10px;margin-top:14px;background:#000"></video>
     <p style="margin-top:10px"><button type="button" id="postBtn" onclick="postEp()" disabled style="background:#1db954;color:#08130c;border:0;border-radius:9px;padding:12px 18px;font-weight:800;cursor:pointer;opacity:.55">⬆ Post episode to Viewcast</button></p>
+    <p style="margin-top:8px"><button type="button" id="dlBtn" onclick="downloadTake()" disabled style="background:#1a2140;color:#e9ecf2;border:1px solid #2c3a6e;border-radius:9px;padding:12px 16px;font-weight:800;cursor:pointer;opacity:.55">⬇ Download this take</button> <button type="button" id="shareBtn" onclick="shareTake()" disabled style="background:#1a2140;color:#e9ecf2;border:1px solid #2c3a6e;border-radius:9px;padding:12px 16px;font-weight:800;cursor:pointer;opacity:.55">📤 Share this take</button></p>
+    <p id="shareStatus" style="color:#8a8f99;font-size:12.5px">Download saves the take to this phone — post it to YouTube, Facebook, anywhere. Share sends it straight into an app.</p>
     <p style="color:#8a8f99;font-size:12.5px">Good light on the face makes the cleanest edge. The take stays on this phone until you post it; posting saves it to your bucket for good.</p>
   </div>
   <div class="panel">
@@ -9137,6 +9139,12 @@ app.get("/admin/viewcast", requireAdmin, (req, res) => {
       <button type="button" class="pipCorner" data-c="br" onclick="pipSetCorner('br')" style="background:#1a2140;color:#e9ecf2;border:2px solid #2c3a6e;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer">↘ Bottom right</button>
     </div>
     <label style="color:#c9cdd6;font-size:14px;display:block;margin-top:10px;max-width:560px">Window size — <span id="pipSizePct" style="color:#f2c14e;font-weight:800">24%</span><input type="range" id="pipSizeR" min="14" max="46" value="24" oninput="pipSetSize(this.value)" style="width:100%"></label>
+    <p style="margin:12px 0 4px"><strong>Behind me in my window:</strong></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="button" id="pipBgSetBtn" onclick="pipSetBgMode(true)" style="background:#1a2140;color:#e9ecf2;border:2px solid #f2c14e;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer">🎭 The studio set</button>
+      <button type="button" id="pipBgRoomBtn" onclick="pipSetBgMode(false)" style="background:#1a2140;color:#e9ecf2;border:2px solid #2c3a6e;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer">📷 My real room</button>
+    </div>
+    <p style="color:#c9cdd6;margin:6px 0;max-width:560px">The studio set is the reaction-show look: you and your mic are real, the room behind you is the set picked at the top of this studio — try the new rooms: <strong>The Loft, The Library, Studio Side, Skyline Night</strong>. It rides on your camera cutout; if the cutout cannot load, your window shows your real room.</p>
     <label style="color:#c9cdd6;font-size:14px;display:block;margin-top:6px;max-width:560px">Video sound — <span id="pipVolPct" style="color:#f2c14e;font-weight:800">80%</span><input type="range" id="pipVolR" min="0" max="100" value="80" oninput="pipSetVol(this.value)" style="width:100%"></label>
     <p id="pipStatus" style="color:#f2c14e;margin:10px 0 4px">Pick what fills the screen — a file, an artist's video, or your live guest. Your camera window rides on top.</p>
     <video id="vpip" playsinline loop style="display:none"></video>
@@ -10447,8 +10455,21 @@ app.get("/admin/viewcast", requireAdmin, (req, res) => {
   // canvas the recorder already captures, and the background
   // video's sound is mixed into the take next to his voice.
   var pipOn = false, pipKind = 'file', pipCornerPos = 'tr', pipSize = 0.24, pipSrcNode = null;
+  var pipBgSet = true;
   var pipVid = document.getElementById('vpip');
   if (pipVid) pipVid.volume = 0.8;
+  function pipSetBgMode(on) {
+    pipBgSet = !!on;
+    var b1 = document.getElementById('pipBgSetBtn'), b2 = document.getElementById('pipBgRoomBtn');
+    if (b1) b1.style.borderColor = pipBgSet ? '#f2c14e' : '#2c3a6e';
+    if (b2) b2.style.borderColor = pipBgSet ? '#2c3a6e' : '#f2c14e';
+    pipSetStatus(pipBgSet ? 'Studio set behind you in your window — pick a set at the top (The Loft, The Library, Studio Side, Skyline Night).' : 'Your real room shows behind you in your window.');
+  }
+  var onRecStopPip2 = onRecStop;
+  onRecStop = function () { onRecStopPip2(); var d = document.getElementById('dlBtn'), s = document.getElementById('shareBtn'); if (d) { d.disabled = !lastBlob; d.style.opacity = lastBlob ? 1 : .55; } if (s) { s.disabled = !lastBlob; s.style.opacity = lastBlob ? 1 : .55; } };
+  function takeName() { var t = (document.getElementById('vtitle').value || 'viewcast').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); var ext = (lastBlob && lastBlob.type.indexOf('mp4') >= 0) ? 'mp4' : 'webm'; return (t || 'viewcast') + '.' + ext; }
+  function downloadTake() { if (!lastBlob) return; var a = document.createElement('a'); a.href = URL.createObjectURL(lastBlob); a.download = takeName(); document.body.appendChild(a); a.click(); a.remove(); var s = document.getElementById('shareStatus'); if (s) s.textContent = 'Saved ' + a.download + ' to this phone — post it to YouTube, Facebook, anywhere.'; setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); }
+  async function shareTake() { var s = document.getElementById('shareStatus'); if (!lastBlob) return; var f = new File([lastBlob], takeName(), { type: lastBlob.type || 'video/webm' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: document.getElementById('vtitle').value || 'Viewcast' }); if (s) s.textContent = 'Shared.'; } catch (e) { if (s) s.textContent = 'Share closed — the take is still here, and Download works too.'; } } else if (s) s.textContent = 'This browser cannot share files straight to an app — use Download, then post the saved video.'; }
   function pipSetStatus(t) { var e = document.getElementById('pipStatus'); if (e) e.textContent = t; }
   function pipBgEl() { return pipKind === 'guest' ? document.getElementById('gremote') : pipVid; }
   function pipSyncBtn() {
@@ -10475,7 +10496,11 @@ app.get("/admin/viewcast", requireAdmin, (req, res) => {
     else { x = m; y = H - h - m; }
     if (stream && video.readyState >= 2) {
       ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-      drawCoverCtx(ctx, video, x, y, w, h);
+      if (pipBgSet && typeof mode !== 'undefined' && mode !== 'frame' && typeof vcPfW !== 'undefined' && vcPfW > 0 && backdropImg && backdropImg.naturalWidth) {
+        drawCoverCtx(ctx, backdropImg, x, y, w, h);
+        var sc2 = Math.min(w / vcPfW, h / vcPfH), dw2 = Math.round(vcPfW * sc2), dh2 = Math.round(vcPfH * sc2);
+        try { ctx.drawImage(hostC, vcPfX, vcPfY, vcPfW, vcPfH, x + Math.round((w - dw2) / 2), y + h - dh2, dw2, dh2); } catch (e) { drawCoverCtx(ctx, video, x, y, w, h); }
+      } else drawCoverCtx(ctx, video, x, y, w, h);
       ctx.restore();
       ctx.lineWidth = 5; ctx.strokeStyle = '#c9a227'; ctx.strokeRect(x, y, w, h);
       var nm = (document.getElementById('vname').value || 'DRL').trim() || 'DRL';
