@@ -9017,6 +9017,10 @@ function buildEpisodeFiles(rawPath, mp4Path, posterPath) {
 
 app.get("/admin/viewcast", requireAdmin, (req, res) => {
   const eps = db.prepare("SELECT * FROM viewcast_episodes ORDER BY id DESC").all();
+  /* Host Inset (owner, Dec 4, 2026): the artist videos already on
+     the site are the PiP studio's background shelf. */
+  const pipVids = db.prepare("SELECT v.video_path AS path, COALESCE(s.title, 'Artist video') AS title FROM videos v LEFT JOIN songs s ON s.id = v.song_id ORDER BY v.id DESC LIMIT 80").all();
+  const pipOpts = pipVids.map((v) => `<option value="${esc(v.path)}">${esc(v.title)}</option>`).join("");
   const setBtns = VIEWCAST_KEYS.map((k) => `
     <button type="button" class="vset${k === "graffiti" ? " on" : ""}" data-key="${k}" onclick="pickSet('${k}')" style="background:#0a0f22;border:2px solid ${k === "graffiti" ? "#f2c14e" : "#232a45"};border-radius:10px;padding:6px;cursor:pointer;color:#e9ecf2;width:132px">
       <img src="/viewcast/backdrop/${k}.jpg" alt="" style="width:100%;border-radius:6px;display:block">
@@ -9110,6 +9114,32 @@ app.get("/admin/viewcast", requireAdmin, (req, res) => {
     <video id="vprev" controls playsinline style="display:none;width:100%;border-radius:10px;margin-top:14px;background:#000"></video>
     <p style="margin-top:10px"><button type="button" id="postBtn" onclick="postEp()" disabled style="background:#1db954;color:#08130c;border:0;border-radius:9px;padding:12px 18px;font-weight:800;cursor:pointer;opacity:.55">⬆ Post episode to Viewcast</button></p>
     <p style="color:#8a8f99;font-size:12.5px">Good light on the face makes the cleanest edge. The take stays on this phone until you post it; posting saves it to your bucket for good.</p>
+  </div>
+  <div class="panel">
+    <h2 style="margin-top:0">🖼️ Picture-in-picture — you over a video</h2>
+    <p style="color:#c9cdd6;margin:6px 0">The reaction-show setup: a video fills the whole screen and <strong>you sit in the corner window</strong> talking over it — interviewing, breaking it down, hosting. Turn your camera on and you land in the corner automatically, top-right like the shows. Move your window to any corner and make it bigger or smaller any time — even mid-recording.</p>
+    <p style="margin:8px 0"><button type="button" id="pipBtn" onclick="pipToggle()" style="background:#f2c14e;color:#131313;border:0;border-radius:9px;padding:11px 16px;font-weight:800;cursor:pointer">🖼️ Start picture-in-picture</button></p>
+    <p style="margin:10px 0 4px"><strong>What fills the screen:</strong></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <label style="background:#1a2140;color:#e9ecf2;border:1px solid #2c3a6e;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer">📁 A video file<input id="pipFile" type="file" accept="video/*" style="display:none" onchange="pipUseFile(this.files)"></label>
+      <select id="pipSiteSel" onchange="pipUseSite(this)" style="padding:11px;border-radius:8px;border:1px solid #2c3a6e;background:#0a0f22;color:#e9ecf2;max-width:300px">
+        <option value="">🎬 An artist's video on Top 20…</option>
+        ${pipOpts}
+      </select>
+      <button type="button" onclick="pipUseGuest()" style="background:#1a2140;color:#e9ecf2;border:1px solid #2c3a6e;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer">👥 My live guest</button>
+      <button type="button" id="pipPlayBtn" onclick="pipPlayPause()" style="background:#1a2140;color:#e9ecf2;border:1px solid #2c3a6e;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer">⏸ Pause the video</button>
+    </div>
+    <p style="margin:12px 0 4px"><strong>My window:</strong></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="pipCorner" data-c="tl" onclick="pipSetCorner('tl')" style="background:#1a2140;color:#e9ecf2;border:2px solid #2c3a6e;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer">↖ Top left</button>
+      <button type="button" class="pipCorner" data-c="tr" onclick="pipSetCorner('tr')" style="background:#1a2140;color:#e9ecf2;border:2px solid #f2c14e;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer">↗ Top right</button>
+      <button type="button" class="pipCorner" data-c="bl" onclick="pipSetCorner('bl')" style="background:#1a2140;color:#e9ecf2;border:2px solid #2c3a6e;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer">↙ Bottom left</button>
+      <button type="button" class="pipCorner" data-c="br" onclick="pipSetCorner('br')" style="background:#1a2140;color:#e9ecf2;border:2px solid #2c3a6e;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer">↘ Bottom right</button>
+    </div>
+    <label style="color:#c9cdd6;font-size:14px;display:block;margin-top:10px;max-width:560px">Window size — <span id="pipSizePct" style="color:#f2c14e;font-weight:800">24%</span><input type="range" id="pipSizeR" min="14" max="46" value="24" oninput="pipSetSize(this.value)" style="width:100%"></label>
+    <label style="color:#c9cdd6;font-size:14px;display:block;margin-top:6px;max-width:560px">Video sound — <span id="pipVolPct" style="color:#f2c14e;font-weight:800">80%</span><input type="range" id="pipVolR" min="0" max="100" value="80" oninput="pipSetVol(this.value)" style="width:100%"></label>
+    <p id="pipStatus" style="color:#f2c14e;margin:10px 0 4px">Pick what fills the screen — a file, an artist's video, or your live guest. Your camera window rides on top.</p>
+    <video id="vpip" playsinline loop style="display:none"></video>
   </div>
   <div class="panel">
     <h2 style="margin-top:0">👥 Bring in a guest — free</h2>
@@ -10403,6 +10433,146 @@ app.get("/admin/viewcast", requireAdmin, (req, res) => {
     vcDrawTemplate();
     drawGuestWin();
   };
+  </script>
+  <script>
+  // ---- Viewcast HOST INSET — picture-in-picture over a video ----
+  // (Owner, Dec 4, 2026, from his screenshot of a reaction show: the
+  // video fills the screen and the host sits in a small window at
+  // the top-right, talking over it.) The background is any video —
+  // a file off this phone, an artist's video already on Top 20, or
+  // the live guest's camera. The host's own camera is the inset:
+  // it lands top-right the moment PiP is on and the camera is
+  // running, and he can move it to any corner and size it with a
+  // slider, even mid-recording. The composite rides the same
+  // canvas the recorder already captures, and the background
+  // video's sound is mixed into the take next to his voice.
+  var pipOn = false, pipKind = 'file', pipCornerPos = 'tr', pipSize = 0.24, pipSrcNode = null;
+  var pipVid = document.getElementById('vpip');
+  if (pipVid) pipVid.volume = 0.8;
+  function pipSetStatus(t) { var e = document.getElementById('pipStatus'); if (e) e.textContent = t; }
+  function pipBgEl() { return pipKind === 'guest' ? document.getElementById('gremote') : pipVid; }
+  function pipSyncBtn() {
+    var b = document.getElementById('pipBtn');
+    if (b) b.textContent = pipOn ? '🖼️ Picture-in-picture: ON — tap to turn off' : '🖼️ Start picture-in-picture';
+  }
+  function paintPipFrame() {
+    ctx.save(); ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    var bg = pipBgEl();
+    if (bg && bg.readyState >= 2) drawCoverCtx(ctx, bg, 0, 0, W, H);
+    else {
+      ctx.fillStyle = '#f2c14e'; ctx.font = '800 ' + Math.round(H * 0.034) + 'px Arial'; ctx.textAlign = 'center';
+      ctx.fillText(pipKind === 'guest' ? 'Waiting for your guest — they fill this screen when they join' : 'Pick a video below — it fills this screen', W / 2, H / 2);
+      ctx.textAlign = 'left';
+    }
+    var ar = (video.videoWidth && video.videoHeight) ? video.videoWidth / video.videoHeight : 16 / 9;
+    var w = Math.round(W * pipSize), h = Math.round(w / ar);
+    if (h > H * 0.62) { h = Math.round(H * 0.62); w = Math.round(h * ar); }
+    var m = Math.round(W * 0.02), x, y;
+    if (pipCornerPos === 'tr') { x = W - w - m; y = m; }
+    else if (pipCornerPos === 'tl') { x = m; y = m; }
+    else if (pipCornerPos === 'br') { x = W - w - m; y = H - h - m; }
+    else { x = m; y = H - h - m; }
+    if (stream && video.readyState >= 2) {
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      drawCoverCtx(ctx, video, x, y, w, h);
+      ctx.restore();
+      ctx.lineWidth = 5; ctx.strokeStyle = '#c9a227'; ctx.strokeRect(x, y, w, h);
+      var nm = (document.getElementById('vname').value || 'DRL').trim() || 'DRL';
+      ctx.font = '800 ' + Math.round(h * 0.11) + 'px Arial';
+      var tw = ctx.measureText(nm).width + 18, th = Math.round(h * 0.17);
+      ctx.fillStyle = 'rgba(2,6,18,.78)'; ctx.fillRect(x, y, tw, th);
+      ctx.fillStyle = '#f2c14e'; ctx.textBaseline = 'middle'; ctx.fillText(nm, x + 9, y + th / 2 + 1); ctx.textBaseline = 'alphabetic';
+    } else {
+      ctx.save();
+      ctx.setLineDash([10, 8]); ctx.lineWidth = 4; ctx.strokeStyle = '#c9a227'; ctx.strokeRect(x, y, w, h);
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#f2c14e'; ctx.font = '800 ' + Math.round(h * 0.10) + 'px Arial'; ctx.textAlign = 'center';
+      ctx.fillText('YOU — turn your camera on', x + w / 2, y + h / 2);
+      ctx.textAlign = 'left'; ctx.restore();
+    }
+    ctx.restore();
+    drawChrome();
+  }
+  var composeFramePip = composeFrame;
+  composeFrame = function () { if (pipOn) { paintPipFrame(); return; } composeFramePip(); };
+  var recAudioTrackPip = recAudioTrack;
+  recAudioTrack = function () {
+    if (pipOn && pipKind !== 'guest' && pipVid) {
+      try {
+        if (!mixCtx) {
+          mixCtx = new (window.AudioContext || window.webkitAudioContext)();
+          mixDest = mixCtx.createMediaStreamDestination();
+          if (stream) mixCtx.createMediaStreamSource(stream).connect(mixDest);
+        }
+        if (!pipSrcNode) {
+          pipSrcNode = mixCtx.createMediaElementSource(pipVid);
+          pipSrcNode.connect(mixCtx.destination);
+          pipSrcNode.connect(mixDest);
+        }
+        if (mixCtx.state === 'suspended') mixCtx.resume();
+        var t0 = recAudioTrackPip();
+        if (t0 && t0 !== micTrack) return t0;
+        return mixDest.stream.getAudioTracks()[0];
+      } catch (e) {}
+    }
+    return recAudioTrackPip();
+  };
+  function pipToggle() {
+    pipOn = !pipOn;
+    pipSyncBtn();
+    if (pipOn) {
+      var bg = pipBgEl();
+      if (bg && pipKind !== 'guest' && bg.src) { try { bg.play(); } catch (e) {} }
+      pipSetStatus(stream ? 'Picture-in-picture is ON — you are in the corner. Record when you are ready.' : 'Picture-in-picture is ON — turn your camera on and you land in the corner automatically.');
+    } else {
+      if (pipVid) { try { pipVid.pause(); } catch (e) {} }
+      pipSetStatus('Picture-in-picture off — the studio sets are back. Pick a video any time to run it again.');
+    }
+  }
+  function pipUseFile(files) {
+    if (!files || !files[0]) return;
+    pipKind = 'file';
+    pipVid.src = URL.createObjectURL(files[0]);
+    pipVid.play();
+    pipOn = true; pipSyncBtn();
+    pipSetStatus('Your video fills the screen and loops behind you. You are the corner window — record when ready.');
+    setStatus('Picture-in-picture on — your video is the big picture, you are in the corner.');
+  }
+  function pipUseSite(sel) {
+    if (!sel.value) return;
+    pipKind = 'site';
+    pipVid.src = sel.value;
+    pipVid.play();
+    pipOn = true; pipSyncBtn();
+    pipSetStatus('That artist\u2019s video fills the screen and loops behind you. You are the corner window — record when ready.');
+    setStatus('Picture-in-picture on — the artist\u2019s video is the big picture, you are in the corner.');
+  }
+  function pipUseGuest() {
+    pipKind = 'guest';
+    pipOn = true; pipSyncBtn();
+    pipSetStatus(guestOn ? 'Your guest fills the screen — you are in the corner, talking to them.' : 'Your guest fills this screen the moment they join on your invite link (panel below). You stay in your corner.');
+    setStatus('Picture-in-picture on — your guest is the big picture, you are in the corner.');
+  }
+  function pipPlayPause() {
+    if (pipKind === 'guest') { pipSetStatus('The guest picture is live — there is nothing to pause.'); return; }
+    var b = document.getElementById('pipPlayBtn');
+    if (pipVid.paused) { pipVid.play(); if (b) b.textContent = '⏸ Pause the video'; }
+    else { pipVid.pause(); if (b) b.textContent = '▶ Play the video'; }
+  }
+  function pipSetCorner(c) {
+    pipCornerPos = c;
+    var btns = document.querySelectorAll('.pipCorner');
+    for (var i = 0; i < btns.length; i++) btns[i].style.borderColor = (btns[i].getAttribute('data-c') === c) ? '#f2c14e' : '#2c3a6e';
+  }
+  function pipSetSize(v) {
+    pipSize = Math.max(0.10, Math.min(0.5, (parseInt(v, 10) || 24) / 100));
+    document.getElementById('pipSizePct').textContent = v + '%';
+  }
+  function pipSetVol(v) {
+    if (pipVid) pipVid.volume = (parseInt(v, 10) || 0) / 100;
+    document.getElementById('pipVolPct').textContent = v + '%';
+  }
   </script>`));
 });
 
