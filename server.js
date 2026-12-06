@@ -2553,7 +2553,7 @@ app.get("/", (req, res) => {
   </div>
   <script>
   (function () {
-    var target = new Date("2026-12-16T06:00:00Z").getTime(); // Dec 16, 2026, 12:00 AM Central (45-day rollout countdown — restarted by Dale the night of Oct 31, a full 45 days from Nov 1)
+    var target = new Date("2026-12-25T06:00:00Z").getTime(); // Dec 25, 2026, 12:00 AM Central (moved by Dale Dec 6, 2026 from Dec 16 — more time for uploads to reach 20+ real songs before the rollout)
     function pad(n) { return (n < 10 ? "0" : "") + n; }
     function tick() {
       var left = target - Date.now();
@@ -5819,7 +5819,7 @@ app.get("/preflight", (req, res) => {
   </div>
   ${parked ? `<div class="panel" style="border-color:rgba(255,196,77,.65)">
     <h2 style="margin-top:0">🚧 Coming soon</h2>
-    <p class="sub">Pre-Flight Check opens <b style="color:#fff">right after the Top 20 rollout lands — December 16, 2026</b> — at <b style="color:#fff">$${esc(price)}</b> a record. Park the record you're not sure about; when this opens, you'll know exactly where it stands before anybody else hears it.</p>
+    <p class="sub">Pre-Flight Check opens <b style="color:#fff">right after the Top 20 rollout lands — December 25, 2026</b> — at <b style="color:#fff">$${esc(price)}</b> a record. Park the record you're not sure about; when this opens, you'll know exactly where it stands before anybody else hears it.</p>
     <p class="sub">The charts are live <b style="color:#fff">now</b>, and uploads there are FREE — get your profile and your songs on the boards while the rollout fills them.</p>
     <p><a class="btn btn-blue btn-block" href="/upload">Upload to the charts — FREE</a></p>
   </div>` : `<form class="panel" method="post" action="/preflight" enctype="multipart/form-data">
@@ -5846,7 +5846,7 @@ app.post("/preflight", upload.fields([{ name: "audio", maxCount: 1 }, { name: "c
   const audioFile = req.files?.audio?.[0];
   const coverFile = req.files?.cover?.[0];
   const cleanup = () => { for (const f of [audioFile, coverFile]) if (f) fs.unlink(f.path, () => {}); };
-  if (preflightParked()) { cleanup(); return pfError(res, "Pre-Flight Check opens right after the Top 20 rollout lands — December 16, 2026. The charts are live now, and uploads there are FREE."); }
+  if (preflightParked()) { cleanup(); return pfError(res, "Pre-Flight Check opens right after the Top 20 rollout lands — December 25, 2026. The charts are live now, and uploads there are FREE."); }
   if (!req.body.consent) { cleanup(); return pfError(res, "The consent box wasn't checked — a Pre-Flight report can only run on a record that's yours to submit."); }
   if (!coverFile) { cleanup(); return pfError(res, "Cover art is required — Cover Art & Presentation is one of the 15 points, so the report needs the cover."); }
   if (!audioFile) { cleanup(); return pfError(res, "An audio file is required to measure a record."); }
