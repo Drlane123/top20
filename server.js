@@ -114,7 +114,7 @@ const HERO2 = (() => {
 // climb-closer ("Non-stop and climbing!") for ranks 21-100.
 const ANN = (() => {
   const raw = {};
-  for (const m of ["./announce-data-1", "./announce-data-2"]) {
+  for (const m of ["./announce-data-1", "./announce-data-2", "./announce-data-3"]) {
     try { Object.assign(raw, require(m)); } catch (e) {}
   }
   const bufs = {};
