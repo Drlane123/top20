@@ -7151,6 +7151,104 @@ function probeDurationSec(absPath) {
   } catch { return 0; }
 }
 
+// THROWBACK back end (owner, Dec 14, 2026): staff load throwbacks from
+// the back end; public sees the deck + what staff loaded. GO LIVE and
+// loading are staff/DJ only — never public.
+const TB_UP = path.join(PUBLIC_DIR, "uploads", "throwback");
+fs.mkdirSync(TB_UP, { recursive: true });
+const tbUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, TB_UP),
+    filename: (req, file, cb) => {
+      const ext = (path.extname(file.originalname) || "").toLowerCase().replace(/[^.a-z0-9]/g, "") || ".bin";
+      cb(null, `tb-${Date.now()}-${crypto.randomBytes(3).toString("hex")}${ext}`);
+    },
+  }),
+  limits: { fileSize: 200 * 1024 * 1024 },
+});
+function tbGet() {
+  try {
+    const r = db.prepare("SELECT value FROM admin_config WHERE key='throwback'").get();
+    const v = r ? JSON.parse(r.value) : {};
+    return { slots: Array.isArray(v.slots) ? v.slots : [], live: !!v.live };
+  } catch { return { slots: [], live: false }; }
+}
+function tbSet(v) {
+  db.prepare("INSERT INTO admin_config(key,value) VALUES('throwback',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+    .run(JSON.stringify(v));
+}
+app.get("/api/throwback", (req, res) => {
+  const t = tbGet();
+  res.json({ slots: t.slots, live: t.live, staff: isAdmin(req) || isDj(req) });
+});
+app.post("/admin/throwback/add", requireAdmin, (req, res) => {
+  tbUpload.single("tbfile")(req, res, (err) => {
+    const back = (m) => res.redirect("/admin/throwback?msg=" + encodeURIComponent(m));
+    if (err) return back("Upload failed: " + err.message);
+    const title = String(req.body.title || "").trim().slice(0, 120);
+    const artist = String(req.body.artist || "").trim().slice(0, 120);
+    const kind = ["song", "video", "picture"].includes(req.body.kind) ? req.body.kind : "song";
+    const url = req.file ? `/uploads/throwback/${req.file.filename}` : String(req.body.url || "").trim().slice(0, 500);
+    if (!url) return back("Pick a file or paste a link first.");
+    const t = tbGet();
+    t.slots.push({ id: Date.now().toString(36), title: title || "Throwback", artist, kind, url });
+    tbSet(t);
+    return back("Loaded. It is in the throwback line now.");
+  });
+});
+app.post("/admin/throwback/remove", requireAdmin, (req, res) => {
+  const t = tbGet();
+  t.slots = t.slots.filter((s) => s.id !== String(req.body.id || ""));
+  tbSet(t);
+  res.redirect("/admin/throwback?msg=" + encodeURIComponent("Removed."));
+});
+app.post("/admin/throwback/move", requireAdmin, (req, res) => {
+  const t = tbGet();
+  const i = t.slots.findIndex((s) => s.id === String(req.body.id || ""));
+  const j = i + (req.body.dir === "up" ? -1 : 1);
+  if (i >= 0 && j >= 0 && j < t.slots.length) { const x = t.slots[i]; t.slots[i] = t.slots[j]; t.slots[j] = x; tbSet(t); }
+  res.redirect("/admin/throwback");
+});
+app.post("/admin/throwback/live", requireAdmin, (req, res) => {
+  const t = tbGet();
+  t.live = req.body.live === "1";
+  tbSet(t);
+  res.redirect("/admin/throwback?msg=" + encodeURIComponent(t.live ? "Throwback is LIVE." : "Live is off."));
+});
+app.get("/admin/throwback", requireAdmin, (req, res) => {
+  const t = tbGet();
+  const rows = t.slots.map((s, i) => `<div style="display:flex;gap:8px;align-items:center;background:#16181d;border:1px solid #2a2e38;border-radius:10px;padding:10px 12px;margin:8px 0">
+    <b style="color:#f2c14e">#${i + 1}</b>
+    <span style="flex:1"><b>${esc(s.title)}</b>${s.artist ? " — " + esc(s.artist) : ""}<br><small style="color:#9aa0ad">${esc(s.kind)} · ${esc(s.url)}</small></span>
+    <form method="post" action="/admin/throwback/move" style="display:inline"><input type="hidden" name="id" value="${esc(s.id)}"><input type="hidden" name="dir" value="up"><button>↑</button></form>
+    <form method="post" action="/admin/throwback/move" style="display:inline"><input type="hidden" name="id" value="${esc(s.id)}"><input type="hidden" name="dir" value="down"><button>↓</button></form>
+    <form method="post" action="/admin/throwback/remove" style="display:inline" onsubmit="return confirm('Remove this throwback?')"><input type="hidden" name="id" value="${esc(s.id)}"><button>Remove</button></form>
+  </div>`).join("") || "<p>No throwbacks loaded yet. Load Throwback #1 below.</p>";
+  const body = `<main style="max-width:760px;margin:0 auto;padding:20px">
+    <h1>📻 Throwback — back end</h1>
+    <p style="color:#9aa0ad">Staff only. Load the throwbacks here — #1 and #2 up front, the rest play in line. The public sees the deck and what you loaded. GO LIVE and loading never show to the public.</p>
+    ${req.query.msg ? `<p style="background:#1d2b1d;border:1px solid #3a5f3a;padding:10px 12px;border-radius:10px">${esc(String(req.query.msg))}</p>` : ""}
+    <h2>The line (${t.slots.length})</h2>${rows}
+    <h2>Load a throwback</h2>
+    <form method="post" action="/admin/throwback/add" enctype="multipart/form-data" style="background:#16181d;border:1px solid #2a2e38;border-radius:12px;padding:16px;display:grid;gap:10px">
+      <label>Title <input name="title" style="width:100%;padding:10px" placeholder="Song title"></label>
+      <label>Artist <input name="artist" style="width:100%;padding:10px" placeholder="Artist name"></label>
+      <label>Kind <select name="kind" style="width:100%;padding:10px"><option value="song">Song</option><option value="video">Artist video</option><option value="picture">Artist picture</option></select></label>
+      <label>File <input type="file" name="tbfile" accept="audio/*,video/*,image/*" style="width:100%"></label>
+      <label>…or link <input name="url" style="width:100%;padding:10px" placeholder="https://…"></label>
+      <button style="background:#f2c14e;color:#131313;font-weight:800;border:0;border-radius:9px;padding:13px;font-size:16px">Load it in</button>
+    </form>
+    <h2>Live</h2>
+    <form method="post" action="/admin/throwback/live">
+      <input type="hidden" name="live" value="${t.live ? "0" : "1"}">
+      <button style="background:${t.live ? "#5f1d1d" : "#7a1414"};color:#fff;font-weight:800;border:0;border-radius:9px;padding:13px 22px;font-size:16px">${t.live ? "■ End live" : "● GO LIVE"}</button>
+      <span style="color:#9aa0ad;margin-left:10px">${t.live ? "Throwback is live now." : "Not live."}</span>
+    </form>
+    <p style="margin-top:18px"><a href="/throwback" style="color:#f2c14e">See the Throwback deck →</a></p>
+  </main>`;
+  res.send(layout("Throwback back end", "throwback", body));
+});
+
 app.post("/admin/ads", requireAdmin, (req, res) => {
   adUpload.single("adfile")(req, res, (err) => {
     const back = (m) => res.redirect("/admin/placements?admsg=" + encodeURIComponent(m));
