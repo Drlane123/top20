@@ -856,6 +856,7 @@ function layout(title, active, body, opts = {}) {
     ["/dashboard", "dashboard", "Dashboard"],
     ["/djs", "djs", "DJs"],
     ["/viewcast", "viewcast", "Viewcast"],
+    ["/throwback", "throwback", "Throwback"],
     ["/how-it-works", "how", "How It Works"],
     ["/admin/outbox", "outbox", "Outbox"],
   ].map(([href, key, label]) =>
@@ -10891,6 +10892,9 @@ async function viewcastMedia(req, res, field) {
 app.get("/admin/viewcast/track/:id", requireAdmin, (req, res) => viewcastMedia(req, res, "audio"));
 app.get("/admin/viewcast/cover/:id", requireAdmin, (req, res) => viewcastMedia(req, res, "cover"));
 
+app.get("/throwback", (req, res) => {
+  res.sendFile(path.join(__dirname, "throwback.html"));
+});
 app.get("/viewcast", (req, res) => {
   const eps = db.prepare("SELECT * FROM viewcast_episodes WHERE status = 'live' ORDER BY id DESC").all();
   const cards = eps.map((ep) => `
