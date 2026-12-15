@@ -10892,8 +10892,11 @@ async function viewcastMedia(req, res, field) {
 app.get("/admin/viewcast/track/:id", requireAdmin, (req, res) => viewcastMedia(req, res, "audio"));
 app.get("/admin/viewcast/cover/:id", requireAdmin, (req, res) => viewcastMedia(req, res, "cover"));
 
+let _tbHtml=null;
 app.get("/throwback", (req, res) => {
-  res.sendFile(path.join(__dirname, "throwback.html"));
+  if(!_tbHtml){ let b64=""; for(let i=1;i<=9;i++) b64+=require("./throwback-data-"+i+".js");
+    _tbHtml=Buffer.from(b64,"base64").toString("utf8"); }
+  res.type("html").send(_tbHtml);
 });
 app.get("/viewcast", (req, res) => {
   const eps = db.prepare("SELECT * FROM viewcast_episodes WHERE status = 'live' ORDER BY id DESC").all();
