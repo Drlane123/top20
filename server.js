@@ -5647,6 +5647,21 @@ function theaterHtml(title, genre, audioWeb, specs) {
   return theater;
 }
 
+// Same-title guard (owner, Dec 16, 2026 — Da Shephard loaded the same
+// song twice and ate both live slots): an artist cannot put up a title
+// they already have live. Case/space/punctuation-insensitive.
+function normSongTitle(t) {
+  return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function liveTitleClash(artistId, title) {
+  const want = normSongTitle(title);
+  if (!want) return null;
+  const rows = db.prepare(
+    "SELECT id, title FROM songs WHERE artist_id = ? AND status = 'live'"
+  ).all(artistId);
+  return rows.find((r) => normSongTitle(r.title) === want) || null;
+}
+
 app.post("/upload", upload.fields([{ name: "audio", maxCount: 1 }, { name: "cover", maxCount: 1 }]), async (req, res) => {
   const audioFile = req.files?.audio?.[0];
   const coverFile = req.files?.cover?.[0];
@@ -5678,6 +5693,11 @@ app.post("/upload", upload.fields([{ name: "audio", maxCount: 1 }, { name: "cove
   if (liveCount >= 2) {
     cleanup();
     return uploadError(res, "You can only have two songs live at a time — those are the only songs that get judged. Remove one to put another up.");
+  }
+  const clash = liveTitleClash(user.id, title);
+  if (clash) {
+    cleanup();
+    return uploadError(res, `That song is already up — "${clash.title}" is live on your profile right now, so loading it again would eat your second slot. Load your other song instead, or remove "${clash.title}" from your Dashboard first if you want to replace it.`);
   }
 
   const audioWeb = `/uploads/audio/${audioFile.filename}`;
@@ -6180,6 +6200,8 @@ app.post("/profile", profileFormUpload.fields([{ name: "photo", maxCount: 1 }, {
     if (!hasProfile(saved)) return backWithErr("your profile needs an artist name and home city before a song can go up — both are on this form.");
     const liveCount = db.prepare("SELECT COUNT(*) AS c FROM songs WHERE artist_id = ? AND status = 'live'").get(user.id).c;
     if (liveCount >= 2) return backWithErr("you already have two songs live — those are the only songs that get judged. Remove one to put another up.");
+    const clash = liveTitleClash(user.id, songTitle);
+    if (clash) return backWithErr(`that song is already up — "${clash.title}" is live on your profile right now, so loading it again would eat your second slot. Load your other song instead, or remove "${clash.title}" from your Dashboard first if you want to replace it.`);
 
     const audioWeb = `/uploads/audio/${songAudioFile.filename}`;
     const coverWeb = `/uploads/covers/${songCoverFile.filename}`;
