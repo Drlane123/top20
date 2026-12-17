@@ -78,7 +78,28 @@ async function putObject(key, data, contentType) {
 }
 
 async function putFile(key, filePath, contentType) {
-  return putObject(key, fs.readFileSync(filePath), contentType);
+  /* Dec 16, 2026 (Render memory kill): stream the file instead of
+     reading it whole into memory — a 100+ MB profile video held in
+     RAM blew the free instance's 512 MB limit and restarted the
+     site. Hash by streaming, then PUT by streaming. */
+  const size = fs.statSync(filePath).size;
+  const payloadHash = await new Promise((resolve, reject) => {
+    const h = crypto.createHash("sha256");
+    fs.createReadStream(filePath).on("data", (d) => h.update(d))
+      .on("end", () => resolve(h.digest("hex"))).on("error", reject);
+  });
+  const { url, headers } = signHeaders({
+    method: "PUT", key, payloadHash,
+    contentType: contentType || "application/octet-stream",
+    extraHeaders: { "content-length": String(size) },
+  });
+  const res = await fetch(url, {
+    method: "PUT", headers,
+    body: fs.createReadStream(filePath), duplex: "half",
+    signal: AbortSignal.timeout(300000),
+  });
+  if (!res.ok) throw new Error(`R2 put ${key} failed: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+  return { key, size, etag: res.headers.get("etag") || null };
 }
 
 async function getObject(key) {

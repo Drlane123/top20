@@ -21,4 +21,4 @@ EXPOSE 8077
 # in the start command rebuilt the demo catalogue on EVERY container
 # start and wiped artists' profiles and songs on every deploy (owner
 # report, Nov 1, 2026; root-caused the same evening).
-CMD ["sh", "-c", "python3 tools/gen_icons.py && cp -f public/icons/apple-touch-icon.png public/apple-touch-icon.png; node server.js"]
+CMD ["sh", "-c", "python3 tools/gen_icons.py && cp -f public/icons/apple-touch-icon.png public/apple-touch-icon.png; node --max-old-space-size=384 server.js"]
