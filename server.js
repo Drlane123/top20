@@ -2687,6 +2687,23 @@ app.get("/", (req, res) => {
     })();
     </script>
   </div></div>
+  <div class="panel" style="border:1px solid rgba(120,180,255,.45)">
+    <h2 style="margin-top:0;color:#bfe0ff">📰 Music News</h2>
+    <p class="sub">What's going on in music and entertainment — country, pop, rap, hip hop, sports — right here, no need to leave.</p>
+    <div id="musicNewsBox" style="max-height:300px;overflow-y:auto;padding-right:6px"><p class="sub">Loading the latest…</p></div>
+  </div>
+  <script>
+  (function(){
+    var box = document.getElementById('musicNewsBox');
+    fetch('/api/music-news').then(function(r){ return r.json(); }).then(function(j){
+      if (!j.items || !j.items.length) { box.innerHTML = '<p class="sub">No headlines right now — check back soon.</p>'; return; }
+      box.innerHTML = j.items.map(function(it){
+        var d = it.date ? new Date(it.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '';
+        return '<div style="border-top:1px solid #232429;padding:9px 0"><a href="' + it.link + '" target="_blank" rel="noopener" style="color:#fff;font-weight:600;text-decoration:none">' + it.title + '</a><div class="sub" style="margin-top:2px">' + it.source + (d ? ' · ' + d : '') + '</div></div>';
+      }).join('');
+    }).catch(function(){ box.innerHTML = '<p class="sub">News is resting — check back soon.</p>'; });
+  })();
+  </script>
   <div class="panel">
     <h2 style="margin-top:0">In rotation</h2>
     <p class="sub">The Top 20 never sits still — the first 10 ride one spinner, the next 10 ride the other. The song that's playing sticks out big, with its timer running under it. Drag a spinner to look around — it always swings back to the song that's playing.</p>
@@ -3823,6 +3840,41 @@ app.get("/plaque-sample/:tier.jpg", async (req, res) => {
     res.end(buf);
   } catch {
     res.status(500).end();
+  }
+});
+
+// Music News box (owner, Dec 19, 2026): headlines pulled from Google News
+// RSS, cached 30 minutes, shown in a scroll box above In rotation.
+let newsCache = { at: 0, items: [] };
+app.get("/api/music-news", async (req, res) => {
+  try {
+    if (Date.now() - newsCache.at > 30 * 60 * 1000 || !newsCache.items.length) {
+      const feeds = [
+        "https://news.google.com/rss/search?q=music+industry+OR+hip+hop+OR+country+music+OR+pop+star&hl=en-US&gl=US&ceid=US:en",
+        "https://news.google.com/rss/search?q=entertainment+OR+sports+star&hl=en-US&gl=US&ceid=US:en",
+      ];
+      const items = [];
+      for (const url of feeds) {
+        try {
+          const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+          const xml = await r.text();
+          const blocks = xml.split("<item>").slice(1, 16);
+          for (const b of blocks) {
+            const pick = (tag) => { const m = b.match(new RegExp("<" + tag + ">([\\s\\S]*?)</" + tag + ">")); return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, "").trim() : ""; };
+            let title = pick("title");
+            const source = pick("source");
+            if (source && title.endsWith(" - " + source)) title = title.slice(0, -(source.length + 3));
+            const link = pick("link");
+            const date = pick("pubDate");
+            if (title && link) items.push({ title, source, link, date });
+          }
+        } catch { /* one feed down never breaks the box */ }
+      }
+      if (items.length) newsCache = { at: Date.now(), items: items.slice(0, 30) };
+    }
+    res.json({ items: newsCache.items });
+  } catch {
+    res.json({ items: newsCache.items });
   }
 });
 
