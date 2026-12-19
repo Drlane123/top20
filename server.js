@@ -2699,7 +2699,7 @@ app.get("/", (req, res) => {
       if (!j.items || !j.items.length) { box.innerHTML = '<p class="sub">No headlines right now — check back soon.</p>'; return; }
       box.innerHTML = j.items.map(function(it){
         var d = it.date ? new Date(it.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '';
-        return '<div style="border-top:1px solid #232429;padding:9px 0"><a href="' + it.link + '" target="_blank" rel="noopener" style="color:#fff;font-weight:600;text-decoration:none">' + it.title + '</a><div class="sub" style="margin-top:2px">' + it.source + (d ? ' · ' + d : '') + '</div></div>';
+        return '<div style="border-top:1px solid #232429;padding:9px 0"><div style="color:#fff;font-weight:600">' + it.title + '</div><div class="sub" style="margin-top:2px">' + it.source + (d ? ' · ' + d : '') + '</div></div>';
       }).join('');
     }).catch(function(){ box.innerHTML = '<p class="sub">News is resting — check back soon.</p>'; });
   })();
@@ -3850,8 +3850,8 @@ app.get("/api/music-news", async (req, res) => {
   try {
     if (Date.now() - newsCache.at > 30 * 60 * 1000 || !newsCache.items.length) {
       const feeds = [
-        "https://news.google.com/rss/search?q=music+industry+OR+hip+hop+OR+country+music+OR+pop+star&hl=en-US&gl=US&ceid=US:en",
-        "https://news.google.com/rss/search?q=entertainment+OR+sports+star&hl=en-US&gl=US&ceid=US:en",
+        "https://news.google.com/rss/search?q=music+concert+tour+OR+R%26B+singer+OR+soul+music&hl=en-US&gl=US&ceid=US:en",
+        "https://news.google.com/rss/search?q=hip+hop+OR+country+music+OR+pop+star+entertainment&hl=en-US&gl=US&ceid=US:en",
       ];
       const items = [];
       for (const url of feeds) {
