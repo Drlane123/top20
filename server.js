@@ -2688,9 +2688,11 @@ app.get("/", (req, res) => {
     </script>
   </div></div>
   <div class="panel" style="border:1px solid rgba(120,180,255,.45)">
-    <h2 style="margin-top:0;color:#bfe0ff">📰 Music News</h2>
-    <p class="sub">What's going on in music and entertainment — country, pop, rap, hip hop, sports — right here, no need to leave.</p>
-    <div id="musicNewsBox" style="max-height:300px;overflow-y:auto;padding-right:6px"><p class="sub">Loading the latest…</p></div>
+    <details>
+      <summary style="cursor:pointer;font-size:1.25em;font-weight:700;color:#bfe0ff">📰 Music News ▾</summary>
+      <p class="sub" style="margin-top:8px">What's going on in music and entertainment — hip hop and R&amp;B first — right here, no need to leave.</p>
+      <div id="musicNewsBox" style="max-height:300px;overflow-y:auto;padding-right:6px"><p class="sub">Loading the latest…</p></div>
+    </details>
   </div>
   <script>
   (function(){
