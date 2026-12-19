@@ -3833,13 +3833,9 @@ app.get("/plaques", (req, res) => {
   <h1>🏆 Top 5 Award Plaques</h1>
   <p class="sub">When a record goes <b style="color:#fff">Top 5 on the National Overall chart</b>, it earns a real award plaque — the way the industry has always marked a hit. A slim black frame with <b style="color:#fff">HOT TOP 20</b> across the top, your <b style="color:#fff">cover art beside your number</b>, headphones wrapped around the record, and your <b style="color:#fff">weeks at number one and in the Top 20</b> printed on the plaque. Every plaque is <b style="color:#fff">free to download</b> — and you can <b style="color:#fff">order the real framed plaque</b> for your wall.</p>
   <div class="panel" style="border:1px solid rgba(255,196,77,.8);background:linear-gradient(180deg,rgba(255,170,40,.10),rgba(255,170,40,.03))">
-    <h2 style="margin-top:0;color:#ffd98a">👑 Number One — platinum and gold</h2>
+    <h2 style="margin-top:0;color:#ffd98a">👑 Number One and Number Two — platinum and gold</h2>
     <img src="/awards/award-no1-platinum-gold.webp" alt="Number One platinum and gold plaque" style="width:100%;max-width:340px;display:block;margin:0 auto 10px;border-radius:10px">
-    <p class="sub">The #1 plaque mixes <b style="color:#fff">platinum and gold</b> — platinum record and writing, gold features — with your cover beside your number and your chart history printed on the plaque.</p>
-  </div>
-  <div class="panel" style="border:1px solid rgba(230,236,245,.55)">
-    <h2 style="margin-top:0;color:#f4f8ff">💿 Platinum — spot #2</h2>
-    <p class="sub">The platinum record with gold features, your cover beside your number, your name in platinum.</p>
+    <p class="sub">The #1 and #2 plaques mix <b style="color:#fff">platinum and gold</b> — platinum record and writing, gold features — with your cover beside your number and your chart history printed on the plaque.</p>
   </div>
   <div class="panel" style="border:1px solid rgba(255,196,77,.55)">
     <h2 style="margin-top:0;color:#ffd98a">🥇 Gold — spots #3 through #5</h2>
@@ -3943,7 +3939,7 @@ const dropStrip = `
 const plaqueStrip = `
   <div class="panel" style="border:1px solid rgba(255,190,60,.65);background:linear-gradient(180deg,rgba(255,170,40,.12),rgba(255,170,40,.03))">
     <h2 style="margin-top:0;color:#ffd98a">🏆 Top 5 Award Plaques</h2>
-    <p class="sub">Land a <b style="color:#fff">Top 5 spot on the National Overall chart</b> and the plaque is yours — <b style="color:#fff">download it free</b> from your song's page, or <b style="color:#fff">order the real framed plaque</b> for your wall. <b style="color:#fff">No. 1</b> mixes platinum and gold, <b style="color:#fff">No. 2</b> is platinum, <b style="color:#fff">No. 3–#5</b> are gold.</p>
+    <p class="sub">Land a <b style="color:#fff">Top 5 spot on the National Overall chart</b> and the plaque is yours — <b style="color:#fff">download it free</b> from your song's page, or <b style="color:#fff">order the real framed plaque</b> for your wall. <b style="color:#fff">No. 1 and No. 2</b> are platinum and gold, <b style="color:#fff">No. 3–#5</b> are gold.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <figure style="flex:1 1 150px;margin:0;text-align:center"><img src="/awards/award-no1-platinum-gold.webp" alt="Number One platinum and gold plaque" style="width:100%;border-radius:10px;border:1px solid rgba(255,196,77,.8)"><figcaption class="sub" style="margin-top:6px">👑 <b style="color:#ffd98a">NUMBER ONE</b> · platinum + gold</figcaption></figure>
       <figure style="flex:1 1 150px;margin:0;text-align:center"><img src="/awards/award-no3-gold.webp" alt="Gold plaque — spots 3 through 5" style="width:100%;border-radius:10px;border:1px solid rgba(255,196,77,.5)"><figcaption class="sub" style="margin-top:6px">🥇 <b style="color:#ffd98a">GOLD</b> · #3–#5</figcaption></figure>
