@@ -7623,6 +7623,12 @@ app.get("/dj", (req, res) => {
     SELECT p.id, p.song_id, s.title, u.name AS artist FROM dj_picks p
     JOIN songs s ON s.id = p.song_id JOIN users u ON u.id = s.artist_id
     WHERE p.pick_date = ? ORDER BY p.id`).all(target);
+  // INSTANT PICKS (owner, Dec 18, 2026): a pick the owner sets can go
+  // active TODAY instead of holding for Saturday 12 AM — his choice at
+  // set time. An instant pick also keeps its Saturday row, so it stands
+  // Saturday too. instantIds = his set picks already live today.
+  const instantIds = new Set(db.prepare("SELECT song_id FROM dj_picks WHERE pick_date = ?").all(todayStr()).map((r) => r.song_id));
+  const allInstant = ownerPicks.length > 0 && ownerPicks.every((p) => instantIds.has(p.song_id));
   // DEADLOCK AT THE LINE (owner, Nov 4, 2026): when the last seat and
   // the first song out are tied on votes, the Craft Score alone would
   // decide who sits — and a hot record can sit behind a score. The
@@ -7690,13 +7696,17 @@ app.get("/dj", (req, res) => {
   </div>`}
   ${isOwner ? `<div class="panel" style="border:2px solid #f5c542">
     <h2 style="margin-top:0">👑 Owner's desk — set the Pick 3 yourself</h2>
-    <p class="sub">Only you see this. The panel votes with their profiles — no DJ or A&amp;R can add, remove, or clear anything here. A pick you set <b style="color:#fff">stands on Saturday no matter how the votes fall</b>; whatever slots you leave open (3 total) fill from the panel's votes. Wrong or put in bad? Take it back out here, or strike a song out of the race below.</p>
+    <p class="sub">Only you see this. The panel votes with their profiles — no DJ or A&amp;R can add, remove, or clear anything here. A pick you set <b style="color:#fff">stands on Saturday no matter how the votes fall</b>; whatever slots you leave open (3 total) fill from the panel's votes. <b style="color:#fff">Your choice when you set one: hold it for Saturday 12 AM, or go instant</b> — active today, badge on, seated in the Top 20 right now, and it still stands Saturday. Wrong or put in bad? Take it back out here, or strike a song out of the race below.</p>
+    ${ownerPicks.length && !allInstant ? `<form method="post" action="/admin/dj-picks/activate-now" onsubmit="return confirm('Make your set picks active RIGHT NOW, today? They seat in the Top 20 with the DJ Pick badge today and still stand Saturday.')" style="margin:12px 0 0"><button type="submit" style="padding:12px 22px;border-radius:10px;border:0;background:#7dff9a;color:#111;font-weight:800;cursor:pointer">⚡ Make my set picks active NOW — today</button></form>` : ""}
+    ${allInstant ? `<p class="sub" style="margin:12px 0 0"><b style="color:#7dff9a">⚡ Your set picks are ACTIVE today</b> — seated in the Top 20 with the badge right now, and they still stand Saturday.</p>` : ""}
     ${ownerPicks.length ? ownerPicks.map((p, i) => `<div class="sub" style="margin:8px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b style="color:#fff">${i + 1}. ${esc(p.title)}</b> — ${esc(p.artist)} · <b style="color:#f5c542">SET BY YOU</b></span><form method="post" action="/admin/dj-picks/remove" onsubmit="return confirm('Take this song out of your set picks?')" style="margin:0"><input type="hidden" name="pick_row" value="${p.id}"><button type="submit" style="padding:5px 14px;border-radius:7px;border:1px solid #5b2b2b;background:#2a1113;color:#ff9d9d;font-weight:700;cursor:pointer">Remove</button></form></div>`).join("") : `<p class="sub" style="margin:0">You haven't set any picks yourself for this Saturday — right now the panel's votes decide all three.</p>`}
     ${ownerPicks.length < 3 ? `<form method="post" action="/admin/dj-picks/add" style="margin-top:14px">
       <label class="sub">Put a song straight into the Pick 3:<br>
       <select name="song_id" style="width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;border:1px solid #3a4a6b;background:#0a1122;color:#fff">
         ${songs.filter((s) => !ownerPicks.some((p) => p.song_id === s.id)).map((s) => `<option value="${s.id}">${esc(s.title)} — ${esc(s.artist)} (${esc(s.genre)})</option>`).join("")}
       </select></label>
+      <label class="sub" style="display:block;margin:0 0 6px"><input type="radio" name="when" value="saturday" checked> Hold for <b style="color:#fff">Saturday 12 AM</b></label>
+      <label class="sub" style="display:block;margin:0 0 12px"><input type="radio" name="when" value="instant"> ⚡ Go <b style="color:#fff">instant</b> — active today, and it still stands Saturday</label>
       <button type="submit" style="padding:11px 20px;border-radius:10px;border:0;background:#f5c542;color:#111;font-weight:800;cursor:pointer">➕ Set this pick</button>
     </form>` : `<p class="sub" style="margin:10px 0 0">All 3 picks are set by you for this Saturday. Remove one above to open a slot back up to the panel's votes.</p>`}
   </div>` : ""}
@@ -8965,14 +8975,45 @@ app.post("/admin/dj-picks/add", requireAdmin, (req, res) => {
   const count = db.prepare("SELECT COUNT(*) AS c FROM dj_picks WHERE pick_date = ?").get(target).c;
   if (count >= 3) return res.redirect("/dj?msg=" + encodeURIComponent("All 3 picks are already set by you for this Saturday — remove one first."));
   db.prepare("INSERT OR IGNORE INTO dj_picks (song_id, pick_date) VALUES (?, ?)").run(songId, target);
+  // INSTANT (owner, Dec 18, 2026): his choice — go active today too.
+  // The Saturday row above stands either way; the today row seats the
+  // pick in today's Top 20 with the badge on this recalc.
+  if (String(req.body.when || "") === "instant") {
+    db.prepare("INSERT OR IGNORE INTO dj_picks (song_id, pick_date) VALUES (?, ?)").run(songId, todayStr());
+    recalc(db, todayStr());
+    snapshotDb("dj-pick-add-instant");
+    return res.redirect("/dj?msg=" + encodeURIComponent(`⚡ "${ok.title}" is ACTIVE NOW — seated in today's Top 20 with the DJ Pick badge, and it still stands Saturday (${target}) no matter how the votes fall.`));
+  }
   snapshotDb("dj-pick-add");
   return res.redirect("/dj?msg=" + encodeURIComponent(`"${ok.title}" is set in the Pick 3 for ${target}. It stands on Saturday no matter how the votes fall.`));
 });
 
+// ACTIVATE NOW (owner, Dec 18, 2026): picks already set for Saturday
+// go active today with one tap — today rows are added beside the
+// Saturday rows (which stand), and today's chart re-deals with the
+// picks seated and badged. Admin only.
+app.post("/admin/dj-picks/activate-now", requireAdmin, (req, res) => {
+  const target = nextSaturdayStr();
+  const today = todayStr();
+  const rows = db.prepare("SELECT song_id FROM dj_picks WHERE pick_date = ? ORDER BY id").all(target);
+  if (!rows.length) return res.redirect("/dj?msg=" + encodeURIComponent("No set picks to activate — set your picks first, then make them active."));
+  const ins = db.prepare("INSERT OR IGNORE INTO dj_picks (song_id, pick_date) VALUES (?, ?)");
+  for (const r of rows) ins.run(r.song_id, today);
+  recalc(db, today);
+  snapshotDb("dj-picks-activate-now");
+  return res.redirect("/dj?msg=" + encodeURIComponent(`⚡ Your ${rows.length} set pick${rows.length === 1 ? " is" : "s are"} ACTIVE NOW — seated in today's Top 20 with the DJ Pick badge, and still standing Saturday (${target}).`));
+});
+
 app.post("/admin/dj-picks/remove", requireAdmin, (req, res) => {
   const rowId = Number(req.body.pick_row);
-  const row = db.prepare("SELECT p.id, s.title FROM dj_picks p JOIN songs s ON s.id = p.song_id WHERE p.id = ?").get(rowId);
-  if (row) { db.prepare("DELETE FROM dj_picks WHERE id = ?").run(rowId); snapshotDb("dj-pick-remove"); }
+  const row = db.prepare("SELECT p.id, p.song_id, s.title FROM dj_picks p JOIN songs s ON s.id = p.song_id WHERE p.id = ?").get(rowId);
+  if (row) {
+    db.prepare("DELETE FROM dj_picks WHERE id = ?").run(rowId);
+    // An instant pick's today row goes with it, and today re-deals.
+    const gone = db.prepare("DELETE FROM dj_picks WHERE song_id = ? AND pick_date = ?").run(row.song_id, todayStr());
+    if (gone.changes) recalc(db, todayStr());
+    snapshotDb("dj-pick-remove");
+  }
   return res.redirect("/dj?msg=" + encodeURIComponent(row ? `"${row.title}" is out of your set picks.` : "That pick was already gone."));
 });
 
