@@ -1935,7 +1935,7 @@ function hotspotBoothHtml(hs) {
     .hs-deck{position:relative;width:190px;text-align:center}
     .hs-disc{width:160px;height:160px;margin:0 auto;border-radius:50%;background:radial-gradient(circle,#111 0 26%,#1c1c22 27% 55%,#0a0a0e 56% 78%,#22222a 79% 100%);border:2px solid rgba(255,217,138,.5);display:flex;align-items:center;justify-content:center;animation:hsSpin 1.6s linear infinite;animation-play-state:paused;box-shadow:0 6px 18px rgba(0,0,0,.55)}
     .hs-deck.on .hs-disc{animation-play-state:running}
-    .hs-disc img{width:140px;height:140px;border-radius:50%;object-fit:cover;border:2px solid #ffd98a}
+    .hs-disc img{width:148px;height:148px;border-radius:50%;object-fit:cover;border:2px solid #ffd98a}
     @keyframes hsSpin{to{transform:rotate(360deg)}}
     .hs-arm{position:absolute;top:2px;right:8px;width:34px;height:5px;border-radius:3px;background:linear-gradient(90deg,#cfd6e4,#7c8698);transform:rotate(24deg);transform-origin:right center}
     .hs-decklab{margin-top:6px;font-size:11px;font-weight:900;letter-spacing:1.5px;color:#ffd98a}
