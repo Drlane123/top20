@@ -3850,8 +3850,8 @@ app.get("/api/music-news", async (req, res) => {
   try {
     if (Date.now() - newsCache.at > 30 * 60 * 1000 || !newsCache.items.length) {
       const feeds = [
-        "https://news.google.com/rss/search?q=hip+hop+OR+rap+music+news&hl=en-US&gl=US&ceid=US:en",
-        "https://news.google.com/rss/search?q=R%26B+singer+OR+soul+music+concert+tour&hl=en-US&gl=US&ceid=US:en",
+        "https://news.google.com/rss/search?q=hip+hop+OR+rap+music+news+when:2d&hl=en-US&gl=US&ceid=US:en",
+        "https://news.google.com/rss/search?q=R%26B+singer+OR+soul+music+concert+tour+when:2d&hl=en-US&gl=US&ceid=US:en",
       ];
       const items = [];
       for (const url of feeds) {
@@ -3870,7 +3870,10 @@ app.get("/api/music-news", async (req, res) => {
           }
         } catch { /* one feed down never breaks the box */ }
       }
-      if (items.length) newsCache = { at: Date.now(), items: items.slice(0, 30) };
+      if (items.length) {
+        items.sort((a, b) => new Date(b.date) - new Date(a.date));
+        newsCache = { at: Date.now(), items: items.slice(0, 30) };
+      }
     }
     res.json({ items: newsCache.items });
   } catch {
