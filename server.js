@@ -3996,6 +3996,9 @@ const dropStrip = `
 // strip, the award buttons on the song page and the dashboard, the
 // owner's orders card on Chart placements, and the price/wait save.
 const plaqueStrip = `
+  <div class="panel" style="border:1px solid rgba(120,180,255,.55);text-align:center">
+    <p style="margin:0;color:#bfe0ff;font-weight:700">📦 Plaques, t-shirts and mugs open for ordering after <b style="color:#fff">January 15th</b> — placements are being set now, and orders start once the chart is in place.</p>
+  </div>
   <div class="panel" style="border:1px solid rgba(255,190,60,.65);background:linear-gradient(180deg,rgba(255,170,40,.12),rgba(255,170,40,.03))">
     <h2 style="margin-top:0;color:#ffd98a">🏆 Top 5 Award Plaques</h2>
     <p class="sub">Land a <b style="color:#fff">Top 5 spot on the National Overall chart</b> and the plaque is yours — <b style="color:#fff">download it free</b> from your song's page, or <b style="color:#fff">order the real framed plaque</b> for your wall. <b style="color:#fff">No. 1 and No. 2</b> are platinum and gold, <b style="color:#fff">No. 3–#5</b> are gold.</p>
