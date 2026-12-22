@@ -2084,7 +2084,7 @@ function hotspotBoothHtml(hs) {
       // generic clips fail the song still plays with no call.
       function callKeysFor(idx) {
         var s = cfg.songs[idx], keys = [];
-        if (idx === 0 || idx === 1) { keys.push('hs-sting'); keys.push(idx === 0 ? 'hs-one' : 'hs-two'); }
+        if (idx === 0 || idx === 1) { keys.push(idx === 0 ? 'hs-one' : 'hs-two'); } /* Dec 22, 2026 (Dale): no sting/beep between Hot Spot songs — narrator call only */
         else keys.push('hs-spot');
         if (s.ht) keys.push('title-' + s.id);
         return keys;
