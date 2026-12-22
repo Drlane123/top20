@@ -2691,7 +2691,7 @@ app.get("/", (req, res) => {
     <details>
       <summary style="cursor:pointer;font-size:1.25em;font-weight:700;color:#bfe0ff">📰 Music News ▾</summary>
       <p class="sub" style="margin-top:8px">What's going on in music and entertainment — hip hop and R&amp;B first — right here, no need to leave.</p>
-      <div id="musicNewsBox" style="max-height:300px;overflow-y:auto;padding-right:6px"><p class="sub">Loading the latest…</p></div>
+      <div id="musicNewsBox" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px"><p class="sub">Loading the latest…</p></div>
     </details>
   </div>
   <script>
@@ -2701,7 +2701,8 @@ app.get("/", (req, res) => {
       if (!j.items || !j.items.length) { box.innerHTML = '<p class="sub">No headlines right now — check back soon.</p>'; return; }
       box.innerHTML = j.items.map(function(it){
         var d = it.date ? new Date(it.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '';
-        return '<div style="border-top:1px solid #232429;padding:9px 0"><div style="color:#fff;font-weight:600">' + it.title + '</div><div class="sub" style="margin-top:2px">' + it.source + (d ? ' · ' + d : '') + '</div></div>';
+        var img = it.image ? '<img src="' + it.image + '" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;display:block" loading="lazy" onerror="this.style.display=\'none\'">' : '<div style="width:100%;aspect-ratio:16/10;border-radius:8px;background:linear-gradient(135deg,#1b2a4a,#3a2f14);display:flex;align-items:center;justify-content:center;font-size:2em">📰</div>';
+        return '<a href="' + it.link + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:block">' + img + '<div style="color:#fff;font-weight:700;margin-top:8px;line-height:1.35">' + it.title + '</div><div class="sub" style="margin-top:3px">' + it.source + (d ? ' · ' + d : '') + '</div></a>';
       }).join('');
     }).catch(function(){ box.innerHTML = '<p class="sub">News is resting — check back soon.</p>'; });
   })();
@@ -2759,7 +2760,7 @@ app.get("/", (req, res) => {
   const LABELS = ${JSON.stringify(channels.map((c) => c.label))};
   const ADS_BY_CH = ${JSON.stringify((() => { try { const all = db.prepare("SELECT kind, file_path, link_url, seconds, genre FROM ads WHERE active = 1 AND status = 'live' ORDER BY id").all().map((a) => ({ kind: a.kind, src: a.file_path, link: a.link_url || "", seconds: a.seconds, genre: a.genre || "All" })); return [OVERALL, ...GENRES].map((g) => (g === OVERALL ? all : all.filter((a) => a.genre === "All" || a.genre === g))); } catch (e) { return []; } })())};
   const ANN_KEYS = ${JSON.stringify(Object.keys(ANN))};
-  const ANN_V = 34; // v34 adds title-63 + line-63 Melsincere "So I pray", title-64 + line-64 LUL JAIDA "CLOCK IT" feat. MICKO, title-65 + line-65 LUL JAIDA "COOK UP" feat. MAMA MILLION in announce-data-1/2/3 (Dec 20); v33 re-records + re-ships title-58 + line-58 + title-59 + line-59 + title-61 + line-61 and adds title-62 + line-62 for C-SIDE "BOOTY DO" + "BOOTY DO (clean edit)" and Lil Walldo "Magazine Chic" + "Pull up to the club" in announce-data-1/2/3 (Dec 20, v32 clips still 404 live); v32 re-records + re-ships title-58 + line-58 + title-59 + line-59 for C-SIDE "BOOTY DO" + "BOOTY DO (clean edit)" (v31 never landed live - still 404) and adds title-61 + line-61 for Lil Walldo "Magazine Chic" in announce-data-1/2/3 (Dec 20); v31 adds title-58 + line-58 + title-59 + line-59 for C-SIDE "BOOTY DO" + "BOOTY DO (clean edit)" in announce-data-1/2/3 (Dec 19); v30 re-records + re-ships title-57 + line-57 for Memphis Mō "The Ghetto/ I'm From The Ghetto" in announce-data-1/2/3 (Dec 19, live still ANN_V 26, title-57 404); v29 re-ships title-57 + line-57 for Memphis Mō "The Ghetto/ I'm From The Ghetto" in announce-data-1/2/3 (Dec 19, v28 title-57 still 404 live, line-57 stale take); v28 re-records + re-ships title-57 + line-57 for Memphis Mō "The Ghetto/ I'm From The Ghetto" in announce-data-1/2/3 (Dec 19, v27 title-57 still 404 live); v27 adds title-57 + line-57 for Memphis Mō "The Ghetto/ I'm From The Ghetto" in announce-data-1/2 (Dec 18); v26 re-records + re-ships title-56 + line-56 for Rev Grimm "Crazy 4 God" in announce-data-1/2/3 (Dec 18, v25 clips still 404 live); v25 adds title-56 + line-56 for Rev Grimm "Crazy 4 God" in announce-data-1/2/3 (Dec 18); v24 re-records + re-ships title-55 + line-55 for BUGSY LA (featuring Ray) "Nothing But Us" in announce-data-1/2/3 (Dec 17, v23 clips still 404 live); v23 adds title-55 + line-55 for BUGSY LA (featuring Ray) "Nothing But Us" (Dec 16); v22 re-records title-54 + line-54 for Da Shephard "So triple d" and ships them in announce-data-3 as well as data-1/data-2 (Dec 16, v21 title-54 still 404 live); v21 re-records title-54 + line-54 for Da Shephard "So triple d" and carries them in announce-data-3 (Dec 16, v20 never landed live - title-54 still 404); v20 re-records title-54 + line-54 for Da Shephard "So triple d" and carries title-53/title-54/line-54 in announce-data-3 (Dec 16, data-2 pushes never landed live - title-53/54 still 404); v19 re-ships title-54 + line-54 for Da Shephard "So triple d" (Dec 16, v18 never landed live - title-54/line-54 still 404); v18 adds title-53 + line-53 + title-54 + line-54 for Da Shephard "So triple d" (Dec 16); v17 re-ships title-52 + line-52 for Earnest Williams "Boots On" (Nov 9, v16 push never landed title-52 live — still 404); v16 re-ships title-52 + line-52 for Earnest Williams "Boots On" (Nov 9, v15 push never landed live — title-52 still 404); v15 re-ships title-52 + line-52 for Earnest Williams "Boots On" (Nov 9, v14 commit landed line-52 only — title-52 + server.js never reached the repo); v14 adds title-52 + line-52 for Earnest Williams "Boots On" (Nov 9); announcement voice generation (Take B radio voice; v13 re-ships title-51 + line-51 for New Nobility "Be Cool" (Nov 4, prior v12 never landed live); v12 re-ships title-51 + line-51 for New Nobility "Be Cool" (Nov 4, prior v11 never landed live); v11 adds title-51 + line-51 for New Nobility "Be Cool" (Nov 4); v10 re-ships title-50 + line-50 for Lady Rackz "Breathe" (Nov 3, prior v9 push never landed); v9 adds title-50 + line-50 for Lady Rackz "Breathe" (Nov 3); v8 adds title-49 + line-49 for SNG (owner, Nov 3); v7 re-records line-48 as "T Marvin"
+  const ANN_V = 35; // v35 adds title-66 + line-66 SNG "Taste Like (Rain)" in announce-data-1/2/3 (Dec 22); v34 adds title-63 + line-63 Melsincere "So I pray", title-64 + line-64 LUL JAIDA "CLOCK IT" feat. MICKO, title-65 + line-65 LUL JAIDA "COOK UP" feat. MAMA MILLION in announce-data-1/2/3 (Dec 20); v33 re-records + re-ships title-58 + line-58 + title-59 + line-59 + title-61 + line-61 and adds title-62 + line-62 for C-SIDE "BOOTY DO" + "BOOTY DO (clean edit)" and Lil Walldo "Magazine Chic" + "Pull up to the club" in announce-data-1/2/3 (Dec 20, v32 clips still 404 live); v32 re-records + re-ships title-58 + line-58 + title-59 + line-59 for C-SIDE "BOOTY DO" + "BOOTY DO (clean edit)" (v31 never landed live - still 404) and adds title-61 + line-61 for Lil Walldo "Magazine Chic" in announce-data-1/2/3 (Dec 20); v31 adds title-58 + line-58 + title-59 + line-59 for C-SIDE "BOOTY DO" + "BOOTY DO (clean edit)" in announce-data-1/2/3 (Dec 19); v30 re-records + re-ships title-57 + line-57 for Memphis Mō "The Ghetto/ I'm From The Ghetto" in announce-data-1/2/3 (Dec 19, live still ANN_V 26, title-57 404); v29 re-ships title-57 + line-57 for Memphis Mō "The Ghetto/ I'm From The Ghetto" in announce-data-1/2/3 (Dec 19, v28 title-57 still 404 live, line-57 stale take); v28 re-records + re-ships title-57 + line-57 for Memphis Mō "The Ghetto/ I'm From The Ghetto" in announce-data-1/2/3 (Dec 19, v27 title-57 still 404 live); v27 adds title-57 + line-57 for Memphis Mō "The Ghetto/ I'm From The Ghetto" in announce-data-1/2 (Dec 18); v26 re-records + re-ships title-56 + line-56 for Rev Grimm "Crazy 4 God" in announce-data-1/2/3 (Dec 18, v25 clips still 404 live); v25 adds title-56 + line-56 for Rev Grimm "Crazy 4 God" in announce-data-1/2/3 (Dec 18); v24 re-records + re-ships title-55 + line-55 for BUGSY LA (featuring Ray) "Nothing But Us" in announce-data-1/2/3 (Dec 17, v23 clips still 404 live); v23 adds title-55 + line-55 for BUGSY LA (featuring Ray) "Nothing But Us" (Dec 16); v22 re-records title-54 + line-54 for Da Shephard "So triple d" and ships them in announce-data-3 as well as data-1/data-2 (Dec 16, v21 title-54 still 404 live); v21 re-records title-54 + line-54 for Da Shephard "So triple d" and carries them in announce-data-3 (Dec 16, v20 never landed live - title-54 still 404); v20 re-records title-54 + line-54 for Da Shephard "So triple d" and carries title-53/title-54/line-54 in announce-data-3 (Dec 16, data-2 pushes never landed live - title-53/54 still 404); v19 re-ships title-54 + line-54 for Da Shephard "So triple d" (Dec 16, v18 never landed live - title-54/line-54 still 404); v18 adds title-53 + line-53 + title-54 + line-54 for Da Shephard "So triple d" (Dec 16); v17 re-ships title-52 + line-52 for Earnest Williams "Boots On" (Nov 9, v16 push never landed title-52 live — still 404); v16 re-ships title-52 + line-52 for Earnest Williams "Boots On" (Nov 9, v15 push never landed live — title-52 still 404); v15 re-ships title-52 + line-52 for Earnest Williams "Boots On" (Nov 9, v14 commit landed line-52 only — title-52 + server.js never reached the repo); v14 adds title-52 + line-52 for Earnest Williams "Boots On" (Nov 9); announcement voice generation (Take B radio voice; v13 re-ships title-51 + line-51 for New Nobility "Be Cool" (Nov 4, prior v12 never landed live); v12 re-ships title-51 + line-51 for New Nobility "Be Cool" (Nov 4, prior v11 never landed live); v11 adds title-51 + line-51 for New Nobility "Be Cool" (Nov 4); v10 re-ships title-50 + line-50 for Lady Rackz "Breathe" (Nov 3, prior v9 push never landed); v9 adds title-50 + line-50 for Lady Rackz "Breathe" (Nov 3); v8 adds title-49 + line-49 for SNG (owner, Nov 3); v7 re-records line-48 as "T Marvin"
   let ch = 0, idx = 0, lastCounted = "";
   let previewOn = false; // a Top Risers preview is playing outside the rotation
   const audio = document.getElementById('stageAudio');
@@ -3339,7 +3340,7 @@ app.get("/charts", (req, res) => {
   (function(){
     var Q = ${JSON.stringify(chartQ).replace(/</g, "\\u003c")};
     var ANN_KEYS = ${JSON.stringify(Object.keys(ANN))};
-    var ANN_V = 33;
+    var ANN_V = 35;
     var byId = {}; Q.forEach(function(s, i){ byId[s.id] = i; });
     var audio = document.getElementById('cAudio');
     var btn = document.getElementById('cPlayBtn');
@@ -3868,7 +3869,8 @@ app.get("/api/music-news", async (req, res) => {
             if (source && title.endsWith(" - " + source)) title = title.slice(0, -(source.length + 3));
             const link = pick("link");
             const date = pick("pubDate");
-            if (title && link) items.push({ title, source, link, date });
+            const imgM = b.match(/<media:content[^>]+url="([^"]+)"/) || b.match(/<enclosure[^>]+url="([^"]+)"/) || b.match(/<img[^>]+src="([^"]+)"/);
+            if (title && link) items.push({ title, source, link, date, image: imgM ? imgM[1] : "" });
           }
         } catch { /* one feed down never breaks the box */ }
       }
@@ -4834,7 +4836,7 @@ app.get("/song/:id", (req, res) => {
     var a = document.querySelector('audio.profile-audio');
     if (!a) return;
     var ANN_KEYS = ${JSON.stringify(Object.keys(ANN))};
-    var ANN_V = 33;
+    var ANN_V = 35;
     var annChain = 0;
     function djOnP() { try { return localStorage.getItem('djVoice') !== '0'; } catch (e) { return true; } }
     a._songSrc = a.getAttribute('src');
@@ -6555,7 +6557,7 @@ app.get("/artist/:id", (req, res) => {
     // what a visiting artist hears when an artist posts their profile.
     // The Stage's DJ VOICE switch is the same switch here.
     var ANN_KEYS = ${JSON.stringify(Object.keys(ANN))};
-    var ANN_V = 33;
+    var ANN_V = 35;
     var annChain = 0;
     function djOnP() { try { return localStorage.getItem('djVoice') !== '0'; } catch (e) { return true; } }
     function countPlay(a) { if (a._counted) return; a._counted = true; fetch('/api/play/' + a.getAttribute('data-song'), { method: 'POST' }).catch(function () {}); }
@@ -10476,7 +10478,7 @@ app.get("/admin/viewcast", requireAdmin, (req, res) => {
   // Brighten filters ride the normal host pipeline (hostC +
   // drawHostInto), so they work on every template, these included.
   var ANN_KEYS = ${JSON.stringify(Object.keys(ANN))};
-  var ANN_V = 33; // FIFTH copy of the DJ-voice cache-bust — bump it with the other four
+  var ANN_V = 35; // FIFTH copy of the DJ-voice cache-bust — bump it with the other four
   var vcTemplate = 'set';
   var vcLogo = new Image(); vcLogo.src = '/logo.png';
   var vcChart = [], vcCovers = {}, vcChartDate = '';
