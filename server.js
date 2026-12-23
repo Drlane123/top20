@@ -7631,6 +7631,7 @@ app.get("/dj/login", (req, res) => {
         style="width:100%;padding:14px;margin:6px 0 12px;border-radius:10px;border:1px solid #3a4a6b;background:#0a1122;color:#fff;font-size:18px;text-align:center"></label>
       <button type="submit" style="padding:12px 22px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:800;cursor:pointer">Log in</button>
     </form>
+    <p class="sub" style="margin:14px 0 0"><b style="color:#f5c542">👑 Owner / Administrator?</b> Your <b style="color:#fff">8-digit admin code works right here too</b> — put it in the box above and it opens everything, including your gold Owner's desk where you change the DJ Pick of the Week Top 3 yourself. Or use the <a href="/admin/login" style="color:#f5c542;font-weight:800">Administrator login</a> — same code, same full access.</p>
   </div>`;
   res.send(layout("DJ panel login", "", body + `
   <div class="panel">
@@ -7643,6 +7644,14 @@ app.get("/dj/login", (req, res) => {
 app.post("/dj/login", (req, res) => {
   const ip = req.ip || "x";
   if (djLoginLocked(ip)) return res.redirect("/dj/login?err=1");
+  // OWNER (Dec 23, 2026): the owner's own 8-digit admin code works at
+  // this door too — it signs him in as administrator (full access,
+  // Owner's desk included), not just as a DJ panel member.
+  if (verifyAdminCode(req.body.password)) {
+    djLoginFails.delete(ip);
+    res.cookie("t20_admin", adminToken(), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 30 * 24 * 3600 * 1000 });
+    return res.redirect("/dj");
+  }
   if (!verifyDjPassword(req.body.password)) { noteDjLoginFail(ip); return res.redirect("/dj/login?err=1"); }
   djLoginFails.delete(ip);
   res.cookie("t20_dj", djToken(), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 30 * 24 * 3600 * 1000 });
