@@ -8521,6 +8521,11 @@ app.get("/admin/placements", requireAdmin, async (req, res) => {
   }
   const body = `
   <h1>Chart placements</h1>
+  <div class="panel" style="border:2px solid #f5c542">
+    <h2 style="margin-top:0">🎧 DJ Pick of the Week — Top 3</h2>
+    <p class="sub">Change the Pick 3 yourself, any time. Your Owner's desk is on the DJ panel page — set each pick, choose <b style="color:#fff">⚡ instant</b> to make it active today, and it still stands Saturday.</p>
+    <p class="sub" style="margin:12px 0 0"><a href="/dj" style="display:inline-block;padding:14px 24px;border-radius:10px;background:#f5c542;color:#111;font-weight:900;font-size:18px;text-decoration:none">🎧 Open my DJ Pick 3 desk →</a></p>
+  </div>
   ${req.query.admsg ? `<p class="note" style="color:#ffd98a">${esc(req.query.admsg)}</p>` : ""}
   <p class="sub">Owner tool. Place any song that's already uploaded and live into a chart at the position you choose. You can enter a placement any time — it goes onto the chart IMMEDIATELY, the second you place it, and holds through each midnight recalculation until it ends or you remove it (removals also take effect right away). A song's evaluation scores are never changed — this sets chart position only.</p>
   ${req.query.msg ? `<div class="panel" style="border-left:3px solid var(--accent)"><p class="sub" style="margin:0">${esc(req.query.msg)}</p></div>` : ""}
