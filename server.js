@@ -8654,7 +8654,7 @@ app.get("/admin/placements", requireAdmin, async (req, res) => {
     <h2 style="margin-top:0">🆕 NEW RELEASES — you pick them</h2>
     <p class="sub">Check the fresh uploads you want in the NEW RELEASES box on the home page. You pick real songs yourself — no random dummy songs. Pick 3, 4, as many as you want.</p>
     <form method="post" action="/admin/new-releases">
-      ${songs.map((s) => `<label class="sub" style="display:block;padding:8px 0;border-bottom:1px solid #22304f"><input type="checkbox" name="song_ids" value="${s.id}" style="transform:scale(1.4);margin-right:10px"><b style="color:#fff">${esc(s.title)}</b> — ${esc(s.artist)} (${esc(s.genre)})</label>`).join("")}
+      ${[1,2,3,4].map((n) => `<label class="sub">NEW RELEASE ${n}<br><select name="song_ids" style="width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;border:1px solid #3a4a6b;background:#0a1122;color:#fff"><option value="">— none —</option>${songs.map((s) => `<option value="${s.id}">${esc(s.title)} — ${esc(s.artist)} (${esc(s.genre)})</option>`).join("")}</select></label>`).join("")}
       <button type="submit" style="margin-top:14px;padding:12px 22px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:800;cursor:pointer">Put them in NEW RELEASES</button>
     </form>
   </div>
