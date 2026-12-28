@@ -946,7 +946,7 @@ function layout(title, active, body, opts = {}) {
   </div>
   ${opts.home ? `<div class="hotline"><span class="tick">— HOT 20 — TRENDING NOW — CHARTS BY CRAFT, NOT JUST CLOUT — GREAT SONGS HOLD THEIR SPOT — NEW ENTRIES HIT AT MIDNIGHT — DJ'S HOT PICKS — EVERY SATURDAY — </span><span class="tick">— HOT 20 — TRENDING NOW — CHARTS BY CRAFT, NOT JUST CLOUT — GREAT SONGS HOLD THEIR SPOT — NEW ENTRIES HIT AT MIDNIGHT — DJ'S HOT PICKS — EVERY SATURDAY — </span></div>` : ""}
   <div class="tagline">Charts by craft, not just clout</div>
-  ${(() => { try { const v = viewCountGet(); return v.show ? `<div style="text-align:center;color:#ffd166;font-weight:800;font-size:14px;letter-spacing:.06em;padding:4px 0">👁 ${Number(v.total || 0).toLocaleString("en-US")} VIEWS</div>` : ""; } catch (e) { return ""; } })()}
+  ${(() => { try { const v = viewCountGet(); return v.show ? `<div style="text-align:right;color:#ffd166;font-weight:900;font-size:30px;letter-spacing:.04em;padding:6px 14px 2px;text-shadow:0 2px 10px rgba(0,0,0,.8)">👁 ${Number(v.total || 0).toLocaleString("en-US")} <span style="font-size:16px;letter-spacing:.14em">VIEWS</span></div>` : ""; } catch (e) { return ""; } })()}
   <nav class="main">${nav}</nav>
 </header>
 ${body}
