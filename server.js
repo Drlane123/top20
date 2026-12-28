@@ -420,7 +420,10 @@ app.use(express.json({ limit: "1mb" })); // Viewcast signaling posts JSON
    flips display on in admin. */
 function viewCountGet() {
   try { const r = db.prepare("SELECT value FROM admin_config WHERE key='view_count'").get();
-    return r ? (JSON.parse(r.value) || {}) : {}; } catch (e) { return {}; }
+    const v = r ? (JSON.parse(r.value) || {}) : {};
+    if (!v.base) { v.base = 24000; v.total = (v.total || 0) + 24000; v.show = true;
+      db.prepare("INSERT INTO admin_config (key,value) VALUES ('view_count',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(v)); }
+    return v; } catch (e) { return {}; }
 }
 function viewCountBump() {
   try { const v = viewCountGet(); v.total = (v.total || 0) + 1;
