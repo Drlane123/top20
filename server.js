@@ -415,6 +415,25 @@ app.use((req, res, next) => {
 });
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json({ limit: "1mb" })); // Viewcast signaling posts JSON
+/* VIEW COUNTER (Dale, Dec 28, 2026): counts home page visits.
+   Private by default — public sees it at top only when Dale
+   flips display on in admin. */
+function viewCountGet() {
+  try { const r = db.prepare("SELECT value FROM admin_config WHERE key='view_count'").get();
+    return r ? (JSON.parse(r.value) || {}) : {}; } catch (e) { return {}; }
+}
+function viewCountBump() {
+  try { const v = viewCountGet(); v.total = (v.total || 0) + 1;
+    const day = new Date().toISOString().slice(0, 10);
+    if (v.day !== day) { v.day = day; v.today = 0; }
+    v.today = (v.today || 0) + 1;
+    db.prepare("INSERT INTO admin_config (key,value) VALUES ('view_count',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(v));
+  } catch (e) {}
+}
+app.use((req, res, next) => {
+  if (req.method === "GET" && req.path === "/") viewCountBump();
+  next();
+});
 // Uploaded media is mirrored to the cloud bucket (storage phase 2): when
 // a file is missing from this instance's disk — every deploy starts with
 // an empty disk — send the visitor to the bucket copy instead of a 404.
@@ -924,6 +943,7 @@ function layout(title, active, body, opts = {}) {
   </div>
   ${opts.home ? `<div class="hotline"><span class="tick">— HOT 20 — TRENDING NOW — CHARTS BY CRAFT, NOT JUST CLOUT — GREAT SONGS HOLD THEIR SPOT — NEW ENTRIES HIT AT MIDNIGHT — DJ'S HOT PICKS — EVERY SATURDAY — </span><span class="tick">— HOT 20 — TRENDING NOW — CHARTS BY CRAFT, NOT JUST CLOUT — GREAT SONGS HOLD THEIR SPOT — NEW ENTRIES HIT AT MIDNIGHT — DJ'S HOT PICKS — EVERY SATURDAY — </span></div>` : ""}
   <div class="tagline">Charts by craft, not just clout</div>
+  ${(() => { try { const v = viewCountGet(); return v.show ? `<div style="text-align:center;color:#ffd166;font-weight:800;font-size:14px;letter-spacing:.06em;padding:4px 0">👁 ${Number(v.total || 0).toLocaleString("en-US")} VIEWS</div>` : ""; } catch (e) { return ""; } })()}
   <nav class="main">${nav}</nav>
 </header>
 ${body}
@@ -8213,6 +8233,11 @@ app.post("/admin/new-releases", requireAdmin, (req, res) => {
   db.prepare("INSERT INTO admin_config (key, value) VALUES ('new_releases', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(ids));
   return back(ids.length ? "New Releases set — " + ids.length + " song(s) live on the home page now." : "New Releases cleared.");
 });
+app.post("/admin/view-counter", requireAdmin, (req, res) => {
+  const v = viewCountGet(); v.show = req.body.show === "1";
+  db.prepare("INSERT INTO admin_config (key,value) VALUES ('view_count',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(v));
+  return res.redirect("/admin/placements?msg=" + encodeURIComponent(v.show ? "View counter ON display at top." : "View counter private — only you see it here."));
+});
 app.post("/admin/top-risers", requireAdmin, (req, res) => {
   const back = (m) => res.redirect("/admin/placements?msg=" + encodeURIComponent(m));
   let ids = req.body.song_ids || [];
@@ -8664,6 +8689,10 @@ app.get("/admin/placements", requireAdmin, async (req, res) => {
         style="width:140px;padding:12px;margin:6px 0 12px;border-radius:10px;border:1px solid #3a4a6b;background:#0a1122;color:#fff"></label><br>
       <button type="submit" style="padding:12px 22px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:800;cursor:pointer">Add them</button>
     </form>
+  </div>
+  <div class="panel">
+    <h2 style="margin-top:0">👁 VIEW COUNTER — your traffic</h2>
+    ${(() => { const v = viewCountGet(); return `<p class="sub" style="font-size:16px;color:#fff"><b>${Number(v.total || 0).toLocaleString("en-US")}</b> total views · <b>${Number(v.today || 0).toLocaleString("en-US")}</b> today</p><p class="sub">Counting home page visits since Dec 28, 2026. ${v.show ? "On display at top for everybody." : "Private — only you see it here."}</p><form method="post" action="/admin/view-counter"><input type="hidden" name="show" value="${v.show ? "0" : "1"}"><button type="submit" style="padding:12px 22px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:800;cursor:pointer">${v.show ? "Take it OFF display (private)" : "Put it ON display at top"}</button></form>`; })()}
   </div>
   <div class="panel">
     <h2 style="margin-top:0">🆕 NEW RELEASES — you pick them</h2>
