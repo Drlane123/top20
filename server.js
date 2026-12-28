@@ -2397,6 +2397,13 @@ app.get("/", (req, res) => {
       }
     }
   } catch (e) { spotlightHtml = ""; }
+  let newReleasesHtml = "";
+  try {
+    const nrow = db.prepare("SELECT value FROM admin_config WHERE key = 'new_releases'").get();
+    const ids = nrow && nrow.value ? JSON.parse(nrow.value) : [];
+    const rows = ids.map((id) => db.prepare(`SELECT s.id, s.title, s.cover_path, s.genre, u.name AS artist FROM songs s JOIN users u ON u.id = s.artist_id WHERE s.id = ? AND s.status = 'live'`).get(id)).filter(Boolean);
+    if (rows.length) newReleasesHtml = `<div class="panel" style="border:1px solid rgba(80,220,255,.55)"><h2 style="margin-top:0;color:#7fe7ff">🆕 NEW RELEASES</h2><p class="sub">Fresh uploads, hand-picked — people are putting music up right now.</p>${rows.map((s) => `<a class="row" href="/song/${s.id}"><img class="thumb" src="${esc(s.cover_path)}" alt=""><span class="meta"><span class="t">${esc(s.title)}</span><br><span class="a">${esc(s.artist)}</span></span><span class="nums"><b>NEW</b></span></a>`).join("")}</div>`;
+  } catch (e) { newReleasesHtml = ""; }
   // DJ BOOTH — TODAY'S HOT SPOTS: the showcase pair, placed by the
   // owner's position setting (top / below the Stage / lower). It never
   // touches the chart — it only reads engagement for the buzz deal.
@@ -2725,6 +2732,7 @@ app.get("/", (req, res) => {
   ${dropStrip}
   ${djPicksHtml}
   ${spotlightHtml}
+  ${newReleasesHtml}
   <div class="homegrid">
   ${homeNewHtml}
   ${homeChartHtml}
@@ -8190,6 +8198,14 @@ app.post("/admin/songs/:id/remove", requireAdmin, (req, res) => {
 
 // SPOTLIGHT OF THE WEEK — the owner names the artist the 16th Law says
 // is worth recognizing. Stored in admin_config; recognition only.
+app.post("/admin/new-releases", requireAdmin, (req, res) => {
+  const back = (m) => res.redirect("/admin/placements?msg=" + encodeURIComponent(m));
+  let ids = req.body.song_ids || [];
+  if (!Array.isArray(ids)) ids = [ids];
+  ids = ids.map(Number).filter(Boolean).slice(0, 8);
+  db.prepare("INSERT INTO admin_config (key, value) VALUES ('new_releases', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(ids));
+  return back(ids.length ? "New Releases set — " + ids.length + " song(s) live on the home page now." : "New Releases cleared.");
+});
 app.post("/admin/spotlight", requireAdmin, (req, res) => {
   const back = (m) => res.redirect("/admin/placements?msg=" + encodeURIComponent(m));
   const songId = Number(req.body.song_id);
@@ -8632,6 +8648,14 @@ app.get("/admin/placements", requireAdmin, async (req, res) => {
       <input type="number" name="likes" min="0" max="100000" value="0"
         style="width:140px;padding:12px;margin:6px 0 12px;border-radius:10px;border:1px solid #3a4a6b;background:#0a1122;color:#fff"></label><br>
       <button type="submit" style="padding:12px 22px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:800;cursor:pointer">Add them</button>
+    </form>
+  </div>
+  <div class="panel">
+    <h2 style="margin-top:0">🆕 NEW RELEASES — you pick them</h2>
+    <p class="sub">Check the fresh uploads you want in the NEW RELEASES box on the home page. You pick real songs yourself — no random dummy songs. Pick 3, 4, as many as you want.</p>
+    <form method="post" action="/admin/new-releases">
+      ${songs.map((s) => `<label class="sub" style="display:block;padding:8px 0;border-bottom:1px solid #22304f"><input type="checkbox" name="song_ids" value="${s.id}" style="transform:scale(1.4);margin-right:10px"><b style="color:#fff">${esc(s.title)}</b> — ${esc(s.artist)} (${esc(s.genre)})</label>`).join("")}
+      <button type="submit" style="margin-top:14px;padding:12px 22px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:800;cursor:pointer">Put them in NEW RELEASES</button>
     </form>
   </div>
   <div class="panel">
