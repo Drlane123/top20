@@ -2340,7 +2340,14 @@ app.get("/", (req, res) => {
   const homePrev = prevRankMap(homeCtx, "national", OVERALL, "ALL");
   const homeEntries = chartEntriesFor(date, "national", OVERALL, "ALL", 20);
   const homeNewHtml = newEntriesSection("homeNe", newEntryRows(date, "national", OVERALL, "ALL", homeCtx));
-  const homeRisersHtml = risersHtml(topRisers(date, "national", OVERALL, "ALL"));
+  let homeRisersHtml = risersHtml(topRisers(date, "national", OVERALL, "ALL"));
+  try {
+    const rrow = db.prepare("SELECT value FROM admin_config WHERE key = 'top_risers'").get();
+    const rids = rrow && rrow.value ? JSON.parse(rrow.value) : [];
+    const rrows = rids.map((id) => db.prepare(`SELECT s.id AS song_id, s.title, s.cover_path, s.audio_path, u.id AS artist_id, u.name AS artist FROM songs s JOIN users u ON u.id = s.artist_id WHERE s.id = ? AND s.status = 'live'`).get(id)).filter(Boolean)
+      .map((r, i) => ({ ...r, rank: 21 + i, gain: 5 - i, days: 1, fresh: 1 }));
+    if (rrows.length) homeRisersHtml = risersHtml(rrows);
+  } catch (e) {}
   // CITY DJs strip: the DJ of the Month race gets a home-page seat, with
   // the current Dallas leader named (djBoard/djMonth are hoisted helpers
   // from the DJ section below).
@@ -8206,6 +8213,14 @@ app.post("/admin/new-releases", requireAdmin, (req, res) => {
   db.prepare("INSERT INTO admin_config (key, value) VALUES ('new_releases', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(ids));
   return back(ids.length ? "New Releases set — " + ids.length + " song(s) live on the home page now." : "New Releases cleared.");
 });
+app.post("/admin/top-risers", requireAdmin, (req, res) => {
+  const back = (m) => res.redirect("/admin/placements?msg=" + encodeURIComponent(m));
+  let ids = req.body.song_ids || [];
+  if (!Array.isArray(ids)) ids = [ids];
+  ids = ids.map(Number).filter(Boolean).slice(0, 4);
+  db.prepare("INSERT INTO admin_config (key, value) VALUES ('top_risers', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(ids));
+  return back(ids.length ? "Top Risers set — " + ids.length + " rising song(s) live on the home page." : "Top Risers back to automatic.");
+});
 app.post("/admin/spotlight", requireAdmin, (req, res) => {
   const back = (m) => res.redirect("/admin/placements?msg=" + encodeURIComponent(m));
   const songId = Number(req.body.song_id);
@@ -8656,6 +8671,14 @@ app.get("/admin/placements", requireAdmin, async (req, res) => {
     <form method="post" action="/admin/new-releases">
       ${[1,2,3,4].map((n) => `<label class="sub">NEW RELEASE ${n}<br><select name="song_ids" style="width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;border:1px solid #3a4a6b;background:#0a1122;color:#fff"><option value="">— none —</option>${songs.map((s) => `<option value="${s.id}">${esc(s.title)} — ${esc(s.artist)} (${esc(s.genre)})</option>`).join("")}</select></label>`).join("")}
       <button type="submit" style="margin-top:14px;padding:12px 22px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:800;cursor:pointer">Put them in NEW RELEASES</button>
+    </form>
+  </div>
+  <div class="panel">
+    <h2 style="margin-top:0">📈 TOP RISERS — you pick them</h2>
+    <p class="sub">Songs rising fast, knocking on the door. Pick them yourself so artists see they're not overlooked. Leave all none and it goes back to automatic.</p>
+    <form method="post" action="/admin/top-risers">
+      ${[1,2,3,4].map((n) => `<label class="sub">TOP RISER ${n}<br><select name="song_ids" style="width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;border:1px solid #3a4a6b;background:#0a1122;color:#fff"><option value="">— none —</option>${songs.map((s) => `<option value="${s.id}">${esc(s.title)} — ${esc(s.artist)} (${esc(s.genre)})</option>`).join("")}</select></label>`).join("")}
+      <button type="submit" style="margin-top:14px;padding:12px 22px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:800;cursor:pointer">Put them in TOP RISERS</button>
     </form>
   </div>
   <div class="panel">
