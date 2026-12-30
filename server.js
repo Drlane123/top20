@@ -2598,11 +2598,11 @@ app.get("/", (req, res) => {
       <div style="min-width:64px;padding:8px 4px;border-radius:10px;background:rgba(255,190,60,.10);border:1px solid rgba(255,190,60,.35)"><div id="cdM" style="font-family:Anton,sans-serif;font-size:30px;color:#fff;line-height:1">--</div><div style="font-size:10px;letter-spacing:2px;color:#ffd98a;margin-top:4px">MIN</div></div>
       <div style="min-width:64px;padding:8px 4px;border-radius:10px;background:rgba(255,190,60,.10);border:1px solid rgba(255,190,60,.35)"><div id="cdS" style="font-family:Anton,sans-serif;font-size:30px;color:#fff;line-height:1">--</div><div style="font-size:10px;letter-spacing:2px;color:#ffd98a;margin-top:4px">SEC</div></div>
     </div>
-    <div style="font-size:13.5px;line-height:1.45;color:#e8eaf0"><b style="color:#fff">Upload your song now</b> and get prepared — the Top 100 bucket fills first, then the Top 20 rollout begins New Year's Day, January 1. <a href="/upload" style="color:#ffd98a;font-weight:800;text-decoration:none">Upload your song →</a></div>
+    <div style="font-size:13.5px;line-height:1.45;color:#e8eaf0"><b style="color:#fff">Upload your song now</b> and get prepared — the Top 100 bucket fills first, then the Top 20 rollout begins January 5. <a href="/upload" style="color:#ffd98a;font-weight:800;text-decoration:none">Upload your song →</a></div>
   </div>
   <script>
   (function () {
-    var target = new Date("2027-01-01T06:00:00Z").getTime(); // Jan 1, 2027, 12:00 AM Central — New Year's Day (pushed by Dale Dec 23, 2026: still a few songs short, steady getting more artists; not Christmas)
+    var target = new Date("2027-01-05T06:00:00Z").getTime(); // Jan 5, 2027, 12:00 AM Central (pushed by Dale Dec 30, 2026: steady getting more people, club seminar tonight, push to the 5th)
     function pad(n) { return (n < 10 ? "0" : "") + n; }
     function tick() {
       var left = target - Date.now();
@@ -2635,7 +2635,7 @@ app.get("/", (req, res) => {
     tick();
   })();
   </script>
-  <div style="margin:12px 0 2px;padding:10px 14px;border:1px solid rgba(255,190,60,.55);border-radius:12px;background:linear-gradient(180deg,rgba(255,170,40,.14),rgba(255,170,40,.05));color:#ffd98a;font-size:13.5px;line-height:1.45;text-align:center">🎧 <b style="color:#fff">STAGE SHOWCASE</b> — these covers are on display for show right now. <b style="color:#fff">The Top 20 starts airing within 45 days of launch.</b> Artists — get your song uploaded and judged now, and be ready when the real rotation begins.</div>
+  <div style="margin:12px 0 2px;padding:10px 14px;border:1px solid rgba(255,190,60,.55);border-radius:12px;background:linear-gradient(180deg,rgba(255,170,40,.14),rgba(255,170,40,.05));color:#ffd98a;font-size:13.5px;line-height:1.45;text-align:center">🎧 <b style="color:#fff">STAGE SHOWCASE</b> — these covers are on display for show right now. <b style="color:#fff">The Top 20 rollout begins January 5.</b> Artists — get your song uploaded and judged now, and be ready when the real rotation begins.</div>
   ${boothAt("top")}
   <div class="tabs" id="channelTabs">${tabs}</div>
   ${first ? `
@@ -5952,7 +5952,7 @@ app.get("/preflight", (req, res) => {
   </div>
   ${parked ? `<div class="panel" style="border-color:rgba(255,196,77,.65)">
     <h2 style="margin-top:0">🚧 Coming soon</h2>
-    <p class="sub">Pre-Flight Check opens <b style="color:#fff">right after the Top 20 rollout lands — January 1, 2027</b> — at <b style="color:#fff">$${esc(price)}</b> a record. Park the record you're not sure about; when this opens, you'll know exactly where it stands before anybody else hears it.</p>
+    <p class="sub">Pre-Flight Check opens <b style="color:#fff">right after the Top 20 rollout lands — January 5, 2027</b> — at <b style="color:#fff">$${esc(price)}</b> a record. Park the record you're not sure about; when this opens, you'll know exactly where it stands before anybody else hears it.</p>
     <p class="sub">The charts are live <b style="color:#fff">now</b>, and uploads there are FREE — get your profile and your songs on the boards while the rollout fills them.</p>
     <p><a class="btn btn-blue btn-block" href="/upload">Upload to the charts — FREE</a></p>
   </div>` : `<form class="panel" method="post" action="/preflight" enctype="multipart/form-data">
@@ -5979,7 +5979,7 @@ app.post("/preflight", upload.fields([{ name: "audio", maxCount: 1 }, { name: "c
   const audioFile = req.files?.audio?.[0];
   const coverFile = req.files?.cover?.[0];
   const cleanup = () => { for (const f of [audioFile, coverFile]) if (f) fs.unlink(f.path, () => {}); };
-  if (preflightParked()) { cleanup(); return pfError(res, "Pre-Flight Check opens right after the Top 20 rollout lands — January 1, 2027. The charts are live now, and uploads there are FREE."); }
+  if (preflightParked()) { cleanup(); return pfError(res, "Pre-Flight Check opens right after the Top 20 rollout lands — January 5, 2027. The charts are live now, and uploads there are FREE."); }
   if (!req.body.consent) { cleanup(); return pfError(res, "The consent box wasn't checked — a Pre-Flight report can only run on a record that's yours to submit."); }
   if (!coverFile) { cleanup(); return pfError(res, "Cover art is required — Cover Art & Presentation is one of the 15 points, so the report needs the cover."); }
   if (!audioFile) { cleanup(); return pfError(res, "An audio file is required to measure a record."); }
