@@ -20,10 +20,7 @@ COPY package.json package-lock.json ./
 RUN npm install --omit=dev
 
 COPY *-data*.js cover-art-chunk-*.js ./
-COPY public/audio ./public/audio
-COPY public/awards ./public/awards
-COPY public/icons ./public/icons
-COPY public/hero.mp4 public/hero-poster.jpg public/manifest.webmanifest public/sw.js public/apple-touch-icon.png ./public/
+COPY public/manifest.webmanifest public/sw.js ./public/
 COPY cover-art-src ./cover-art-src
 COPY tools ./tools
 COPY cloudflare ./cloudflare
