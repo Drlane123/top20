@@ -47,3 +47,4 @@ Dale's clicks, warned before any approval card pops.
    stopped 48–72h as rollback, then delete Render + payment method.
 
 Workers Builds connected to top20-stage Jan 1, 2027 — staging build trigger.
+GitHub App repository access granted for top20 Jan 1, 2027 — staging build retrigger.
