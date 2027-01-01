@@ -88,8 +88,34 @@ export class Top20Container extends DurableObject {
     return this.ctx.container.getTcpPort(PORT).fetch(forwarded);
   }
 
+  async restartIfStale() {
+    const container = this.ctx.container;
+    if (!container.running) return;
+    const info = await container.inspect();
+    if (!info?.image) return; // still starting; readiness poll below owns it
+    const envRev = String(this.env.TOP20_ENV_REV || "1");
+    if (info.image === container.images.base && info.labels?.envRev === envRev) return;
+    // A Worker deploy does not restart a running container, and secrets
+    // only enter at start(). Without this, a container booted before its
+    // secrets were set (Jan 1, 2027 staging) keeps serving the seed book,
+    // and app-code deploys would never roll. Bump TOP20_ENV_REV whenever
+    // secrets change; image changes are caught by the digest compare.
+    console.log("restarting container: image or env revision changed");
+    try {
+      await container.signal(15); // SIGTERM: let the app snapshot + exit
+      await Promise.race([
+        container.monitor().catch(() => {}),
+        scheduler.wait(20000),
+      ]);
+    } catch (e) {
+      console.error("graceful container stop failed:", e);
+    }
+    if (container.running) await container.destroy("image or env revision changed");
+  }
+
   async startAndWaitForPort() {
     const container = this.ctx.container;
+    await this.restartIfStale();
     if (!container.running) {
       const env = { NODE_ENV: "production", PORT: String(PORT) };
       for (const name of FORWARDED_ENV) {
@@ -100,6 +126,7 @@ export class Top20Container extends DurableObject {
         instance: "basic", // 1/4 vCPU, 1 GiB, 4 GB disk; lite (256MiB) < 384MB heap cap
         enableInternet: true, // R2, Resend, OpenAI, judging fetches
         env,
+        labels: { envRev: String(this.env.TOP20_ENV_REV || "1") },
       });
     }
     this.observeExit();

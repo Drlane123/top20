@@ -15,7 +15,8 @@
   "observability": { "enabled": true },
   "vars": {
     "TOP20_R2_WRITE_PREFIX": "staging/",
-    "TOP20_BUILD": "cloudflare-staging"
+    "TOP20_BUILD": "cloudflare-staging",
+    "TOP20_ENV_REV": "2"
   },
   "containers": [
     {

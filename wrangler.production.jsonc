@@ -11,7 +11,8 @@
   "compatibility_date": "2026-12-31",
   "observability": { "enabled": true },
   "vars": {
-    "TOP20_BUILD": "cloudflare-production"
+    "TOP20_BUILD": "cloudflare-production",
+    "TOP20_ENV_REV": "1"
   },
   // At cutover, uncomment (zone already on Cloudflare):
   // "routes": [
