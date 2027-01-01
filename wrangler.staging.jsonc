@@ -12,11 +12,12 @@
   "name": "top20-stage",
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-31",
+  "keep_vars": true,
   "observability": { "enabled": true },
   "vars": {
     "TOP20_R2_WRITE_PREFIX": "staging/",
     "TOP20_BUILD": "cloudflare-staging",
-    "TOP20_ENV_REV": "2"
+    "TOP20_ENV_REV": "3"
   },
   "containers": [
     {
