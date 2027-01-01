@@ -9,7 +9,7 @@
   // Staging reads the LIVE R2 book/media but every write is prefixed
   // staging/ (TOP20_R2_WRITE_PREFIX) so it can never overwrite live data.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "top20-staging",
+  "name": "top20-stage",
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-31",
   "observability": { "enabled": true },

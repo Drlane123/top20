@@ -7,7 +7,7 @@ deployed yet; Render remains the only live writer until cutover.
 ## Files
 - `cloudflare/worker.js` — singleton Durable Object + container
   (`basic`, port 8077, hourly keepalive alarm, 5-min readiness).
-- `wrangler.staging.jsonc` — `top20-staging`, writes prefixed `staging/`.
+- `wrangler.staging.jsonc` — `top20-stage`, writes prefixed `staging/`.
 - `wrangler.production.jsonc` — `top20`, live keys, domain commented
   out until cutover. **Do not deploy production early** (second writer).
 - `storage.js` `writeKey()` — staging isolation: reads live R2 keys,
