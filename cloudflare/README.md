@@ -45,3 +45,5 @@ Dale's clicks, warned before any approval card pops.
    window, stop Render first, final snapshot counts, production
    deploy, attach hottop20.com, fresh-open check, Render kept
    stopped 48–72h as rollback, then delete Render + payment method.
+
+Workers Builds connected to top20-stage Jan 1, 2027 — staging build trigger.
