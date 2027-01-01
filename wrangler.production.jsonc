@@ -13,7 +13,7 @@
   "observability": { "enabled": true },
   "vars": {
     "TOP20_BUILD": "cloudflare-production",
-    "TOP20_ENV_REV": "1"
+    "TOP20_ENV_REV": "2"
   },
   // At cutover, uncomment (zone already on Cloudflare):
   // "routes": [
