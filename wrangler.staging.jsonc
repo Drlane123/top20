@@ -1,0 +1,37 @@
+{
+  // Hot Top 20 — Cloudflare STAGING (Jan 1, 2027).
+  // Deploy: npx wrangler deploy -c wrangler.staging.jsonc
+  // Needs: Workers Paid ($5/mo, Containers require it), Docker running
+  // locally, wrangler signed in (or scoped API token). Secrets via
+  // `npx wrangler secret put <NAME> -c wrangler.staging.jsonc`:
+  // R2_ENDPOINT R2_BUCKET R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY
+  // RESEND_API_KEY MAIL_FROM OPENAI_API_KEY
+  // Staging reads the LIVE R2 book/media but every write is prefixed
+  // staging/ (TOP20_R2_WRITE_PREFIX) so it can never overwrite live data.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "top20-staging",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-31",
+  "observability": { "enabled": true },
+  "vars": {
+    "TOP20_R2_WRITE_PREFIX": "staging/",
+    "TOP20_BUILD": "cloudflare-staging"
+  },
+  "containers": [
+    {
+      "class_name": "Top20Container",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": { "dockerfile": "./Dockerfile" }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "TOP20", "class_name": "Top20Container" }
+    ]
+  },
+  "exports": {
+    "Top20Container": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

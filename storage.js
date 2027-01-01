@@ -24,6 +24,24 @@ function cfg() {
 }
 function configured() { return cfg() !== null; }
 
+// Staging isolation (Cloudflare move, Jan 1 2027): when
+// TOP20_R2_WRITE_PREFIX is set (staging sets "staging/"), every WRITE
+// (put/delete) lands under that prefix while READS still hit the live
+// keys. A staging instance therefore restores/reads the real record
+// book and media but can never overwrite or delete them — its
+// snapshots go to staging/db/top20.db, mirrored uploads to
+// staging/uploads/..., admin media deletes only touch staging copies.
+// Production leaves the variable unset: writes go to the live keys.
+function writePrefix() {
+  const p = String(process.env.TOP20_R2_WRITE_PREFIX || "").replace(/^\/+/, "");
+  return p && !p.endsWith("/") ? p + "/" : p;
+}
+function writeKey(key) {
+  const p = writePrefix();
+  const k = String(key).replace(/^\/+/, "");
+  return p && !k.startsWith(p) ? p + k : k;
+}
+
 const sha256hex = (data) => crypto.createHash("sha256").update(data).digest("hex");
 const hmac = (key, data) => crypto.createHmac("sha256", key).update(data).digest();
 function signingKey(secret, dateStamp) {
@@ -71,6 +89,7 @@ async function request(method, key, { query, body, contentType } = {}) {
 }
 
 async function putObject(key, data, contentType) {
+  key = writeKey(key);
   const body = Buffer.isBuffer(data) ? data : fs.readFileSync(data);
   const res = await request("PUT", key, { body, contentType: contentType || "application/octet-stream" });
   if (!res.ok) throw new Error(`R2 put ${key} failed: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
@@ -78,6 +97,7 @@ async function putObject(key, data, contentType) {
 }
 
 async function putFile(key, filePath, contentType) {
+  key = writeKey(key);
   /* Dec 16, 2026 (Render memory kill): stream the file instead of
      reading it whole into memory — a 100+ MB profile video held in
      RAM blew the free instance's 512 MB limit and restarted the
@@ -123,6 +143,7 @@ async function headObject(key) {
 }
 
 async function deleteObject(key) {
+  key = writeKey(key);
   const res = await request("DELETE", key);
   if (!res.ok && res.status !== 404) throw new Error(`R2 delete ${key} failed: HTTP ${res.status}`);
   return true;
@@ -178,4 +199,4 @@ async function testConnection() {
   }
 }
 
-module.exports = { configured, cfg, putObject, putFile, getObject, headObject, deleteObject, listObjects, presignGet, testConnection, _signingKey: signingKey, _sha256hex: sha256hex };
+module.exports = { configured, cfg, writeKey, writePrefix, putObject, putFile, getObject, headObject, deleteObject, listObjects, presignGet, testConnection, _signingKey: signingKey, _sha256hex: sha256hex };

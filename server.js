@@ -19,7 +19,7 @@ const { recalc, latestChartDate, previousChartDate, ensureCurrent, todayStr, sup
 const PORT = process.env.PORT || 8077;
 // Build identity for the stale-page self-heal: Render sets
 // RENDER_GIT_COMMIT per deploy; locally this stays "dev" (no checks).
-const BUILD = process.env.RENDER_GIT_COMMIT || "dev";
+const BUILD = process.env.RENDER_GIT_COMMIT || process.env.TOP20_BUILD || "dev";
 const PUBLIC_DIR = path.join(__dirname, "public");
 const AUDIO_UP = path.join(PUBLIC_DIR, "uploads", "audio");
 const COVER_UP = path.join(PUBLIC_DIR, "uploads", "covers");

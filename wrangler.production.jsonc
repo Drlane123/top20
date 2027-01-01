@@ -1,0 +1,38 @@
+{
+  // Hot Top 20 — Cloudflare PRODUCTION. DO NOT DEPLOY until the
+  // cutover in ../cloudflare-move-plan.md: staging verified, quiet
+  // window, Render stopped FIRST (one writer only), final snapshot
+  // counts recorded. No TOP20_R2_WRITE_PREFIX here: writes go to the
+  // live R2 keys. Custom domain is attached at cutover step 5, not
+  // before — deploying this early would create a second live writer.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "top20",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-31",
+  "observability": { "enabled": true },
+  "vars": {
+    "TOP20_BUILD": "cloudflare-production"
+  },
+  // At cutover, uncomment (zone already on Cloudflare):
+  // "routes": [
+  //   { "pattern": "hottop20.com", "custom_domain": true },
+  //   { "pattern": "www.hottop20.com", "custom_domain": true }
+  // ],
+  "containers": [
+    {
+      "class_name": "Top20Container",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": { "dockerfile": "./Dockerfile" }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "TOP20", "class_name": "Top20Container" }
+    ]
+  },
+  "exports": {
+    "Top20Container": { "type": "durable-object", "storage": "sqlite" }
+  }
+}
