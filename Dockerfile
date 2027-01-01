@@ -21,10 +21,9 @@ RUN npm install --omit=dev
 
 COPY *-data*.js cover-art-chunk-*.js ./
 COPY public/manifest.webmanifest public/sw.js ./public/
-COPY cover-art-src ./cover-art-src
 COPY tools ./tools
 COPY cloudflare ./cloudflare
-COPY analyze.js charts.js config.js cover-art.js db.js judge.js judge2.js restore-db.js seed.js server.js sharecard.js storage.js throwback.html wrangler.production.jsonc wrangler.staging.jsonc render.yaml README.md ./
+COPY analyze.js charts.js config.js cover-art.js db.js judge.js judge2.js restore-db.js seed.js server.js sharecard.js storage.js wrangler.production.jsonc wrangler.staging.jsonc render.yaml README.md ./
 
 EXPOSE 8077
 
