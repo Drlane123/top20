@@ -19,7 +19,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm install --omit=dev
 
-COPY *-data*.js cover-art-chunk-*.js ./
+COPY announce-data-*.js award-*-data.js crowd-*-data.js deck-data.js disc-data.js drop-data.js fbposter-data.js ./
+COPY hero-data-*.js hero-poster-data.js icon-data.js logo-data.js plaque-data.js ./
+COPY hero2-data-*.js mediapipe-data-*.js ./
+COPY cover-art-chunk-*.js studio-data.js throwback-data-*.js ./
+COPY viewcast-data.js viewcast-fg-data.js viewcast-tall-data.js ./
 COPY public/manifest.webmanifest public/sw.js ./public/
 COPY tools ./tools
 COPY cloudflare ./cloudflare
